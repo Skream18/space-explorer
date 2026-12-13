@@ -11,8 +11,7 @@ HitResult ProtectedObject::OnShot()
 {
     m_active = false;
     HitResult result;
-    result.score = -500;
-    result.warnings = 1;
+    result.scoreLoss = kShotPenalty;  // shooting one costs points, not a life
     return result;
 }
 

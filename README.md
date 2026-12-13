@@ -15,10 +15,10 @@ After the launch, three rules appear one after another (ENTER skips them):
 | Object | Fly into it | Shoot it |
 |---|---|---|
 | Asteroid | hull damage | small: 1 hit, medium: 3 hits, large: 5 hits. Glowing cracks open as it weakens |
-| Astronaut (green RESCUE brackets) | **rescued: +300 points** | lose a life, -500 points |
-| Satellite, CubeSat | hull damage and lose a life | lose a life, -500 points |
+| Astronaut (green RESCUE brackets) | **rescued: +300 points** | lose 10% of your points |
+| Satellite, CubeSat | hull damage and lose a life | lose 10% of your points |
 
-You have **3 lives** (lost by harming satellites) and a hull that rocks damage. The run ends when
+You have **3 lives** (lost by flying into satellites) and a hull that rocks damage. The run ends when
 either runs out. You score 1 point per km, points for each rock destroyed, and 25 for a near miss.
 
 **Levels:** every 1500 points the game gets 10% faster and asteroids arrive more often.

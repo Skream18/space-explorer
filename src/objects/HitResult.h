@@ -12,6 +12,7 @@ struct HitResult
     float damage = 0.0f;
     int   warnings = 0;  // lives lost for harming satellites
     int   rescues = 0;   // astronauts picked up
+    float scoreLoss = 0.0f;  // fraction of the whole score taken away (0.1 = 10%)
 
     HitResult& operator+=(const HitResult& other)
     {
@@ -19,6 +20,7 @@ struct HitResult
         damage += other.damage;
         warnings += other.warnings;
         rescues += other.rescues;
+        scoreLoss += other.scoreLoss;
         return *this;
     }
 };

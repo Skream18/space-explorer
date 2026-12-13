@@ -203,6 +203,17 @@ void FlightState::Apply(const HitResult& result, const Obstacle& obstacle)
 {
     m_score.Add(result.score);
 
+    if (result.scoreLoss > 0.0f)
+    {
+        const int lost = static_cast<int>(static_cast<float>(m_score.Score()) * result.scoreLoss);
+        m_score.Add(-lost);
+        const auto* protectedObject = dynamic_cast<const ProtectedObject*>(&obstacle);
+        m_hud.ShowMessage(TextFormat("%s DESTROYED  -10%% POINTS (-%i)",
+                                     protectedObject != nullptr ? protectedObject->Label() : "OBJECT", lost),
+                          kAmber);
+        Audio().Play(AudioManager::Effect::Warning, 0.5f);
+    }
+
     if (result.damage > 0.0f)
     {
         m_shuttle.TakeDamage(result.damage);
@@ -345,7 +356,7 @@ void FlightState::DrawRules() const
     static const Rule kRules[] = {
         {"DESTROY OR AVOID THE ASTEROIDS", "Small: 1 hit    Medium: 3 hits    Large: 5 hits"},
         {"FLY THROUGH ASTRONAUTS TO RESCUE THEM", "+300 points for each one"},
-        {"DON'T HIT OR SHOOT SATELLITES", "Each one costs a life - you have 3"},
+        {"DON'T HIT OR SHOOT SATELLITES", "Hitting one costs a life (you have 3). Shooting one costs 10% of your points"},
     };
 
     const int index = std::min(2, static_cast<int>(m_rulesTime / kSecondsPerRule));

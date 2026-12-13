@@ -20,6 +20,9 @@ public:
     // Shown in the warning message.
     virtual const char* Label() const = 0;
 
+    // Shooting one takes away this share of the score (10%).
+    static constexpr float kShotPenalty = 0.10f;
+
 protected:
     ProtectedObject(float radius, const ModelResource* model);
 };
