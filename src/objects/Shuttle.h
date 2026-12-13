@@ -55,6 +55,7 @@ public:
     float ForwardSpeed() const { return m_forwardSpeed; }  // units per second
     float BoostFraction() const { return m_boost; }         // 0 = empty, 1 = full
     bool  IsBoosting() const { return m_boosting; }
+    bool  IsBoostLocked() const { return m_boostLocked; }  // empty: must refill first
     float Health() const { return m_health; }               // 0..kMaxHealth
     bool  IsDestroyed() const { return m_health <= 0.0f; }
 
@@ -112,6 +113,7 @@ private:
     float m_pitchDegrees = 0.0f;
     float m_boost        = 1.0f;
     bool  m_boosting     = false;
+    bool  m_boostLocked  = false;
     float m_health       = kMaxHealth;
     Matrix m_orientation = MatrixIdentity();  // extra turn, e.g. pointing up on the pad
     bool  m_scripted     = false;

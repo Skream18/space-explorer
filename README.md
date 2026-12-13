@@ -15,7 +15,7 @@ After the launch, three rules appear one after another (ENTER skips them):
 | Object | Fly into it | Shoot it |
 |---|---|---|
 | Asteroid | hull damage | small: 1 hit, medium: 3 hits, large: 5 hits. Glowing cracks open as it weakens |
-| Astronaut | **rescued: +300 points** | lose a life, -500 points |
+| Astronaut (green RESCUE brackets) | **rescued: +300 points** | lose a life, -500 points |
 | Satellite, CubeSat | hull damage and lose a life | lose a life, -500 points |
 
 You have **3 lives** (lost by harming satellites) and a hull that rocks damage. The run ends when
@@ -73,7 +73,7 @@ adding a model or texture.
 | Left Shift (hold, launch) | Fast-forward the launch cinematic (4x) |
 | W / S or Up / Down | Climb / dive |
 | A / D or Left / Right | Move left / right (the shuttle banks into the turn) |
-| Left Shift (hold, flight) | Boost: faster, bigger flames, drains the boost meter |
+| Left Shift (hold, flight) | Boost: faster, bigger flames, drains the boost meter. If the meter runs empty, boost is locked until it has fully recharged |
 | SPACE (hold) | Fire the laser (it overheats if held too long) |
 | P or ESC (in flight) | Pause menu: resume, restart or quit to the title |
 | M | Mute or unmute all sound |

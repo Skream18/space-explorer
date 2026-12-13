@@ -10,12 +10,13 @@
 #include "objects/Satellite.h"
 #include "objects/Shuttle.h"
 #include "world/RockMeshFactory.h"
+#include "raymath.h"
 
 namespace
 {
 constexpr float kSpawnZ = -320.0f;
-constexpr float kStartInterval = 0.75f;  // seconds between spawns at level 0
-constexpr float kMinInterval = 0.18f;
+constexpr float kStartInterval = 0.42f;  // seconds between spawns at level 0
+constexpr float kMinInterval = 0.14f;
 constexpr float kLevelFactor = 1.1f;     // each level: 10% more often
 const Color kRockColor = {205, 188, 165, 255};  // light, warm rock: stands out against space
 }
@@ -39,8 +40,8 @@ ObstacleField::ObstacleField(AssetManager& assets)
         for (int m = 0; m < view.materialCount; ++m) view.materials[m].maps[MATERIAL_MAP_DIFFUSE].color = kRockColor;
     }
 
-    // 60 asteroids: mixed sizes, some using NASA's Bennu model.
-    for (int i = 0; i < 60; ++i)
+    // 90 asteroids: mixed sizes, some using NASA's Bennu model.
+    for (int i = 0; i < 90; ++i)
     {
         const auto size = static_cast<Asteroid::Size>(1 + i % 3);
         const ModelResource* model = (i % 5 == 0 && bennu != nullptr)
@@ -68,7 +69,12 @@ void ObstacleField::Update(float deltaSeconds, float forwardSpeed, Vector3 shutt
     m_spawnTimer -= deltaSeconds;
     if (m_spawning && m_spawnTimer <= 0.0f)
     {
+        // Often a group arrives together: one more rock in three at the
+        // start, more as the levels go up.
         Spawn(shuttlePosition);
+        const float groupChance = std::min(0.8f, 0.35f + 0.08f * static_cast<float>(m_level));
+        if (m_random.Chance(groupChance)) Spawn(shuttlePosition);
+        if (m_random.Chance(groupChance * 0.5f)) Spawn(shuttlePosition);
         const float faster = std::pow(kLevelFactor, static_cast<float>(m_level));
         m_spawnTimer = std::max(kMinInterval, kStartInterval / faster);
     }
@@ -85,13 +91,16 @@ void ObstacleField::Spawn(Vector3 shuttlePosition)
     Obstacle* obstacle = m_pool.Acquire(start);
     if (obstacle == nullptr) return;  // all busy
 
-    Vector3 position = {m_random.Range(-Shuttle::kAreaHalfWidth, Shuttle::kAreaHalfWidth),
-                        m_random.Range(-Shuttle::kAreaHalfHeight, Shuttle::kAreaHalfHeight), kSpawnZ};
-    // Sometimes aim straight at the pilot, so sitting still is not safe.
-    if (m_random.Chance(0.3f))
+    // Half the obstacles come anywhere in (and a little beyond) the play area;
+    // the other half come near the shuttle, wherever it is - so hiding at the
+    // edges of the screen is never safe.
+    const float w = Shuttle::kAreaHalfWidth;
+    const float h = Shuttle::kAreaHalfHeight;
+    Vector3 position = {m_random.Range(-w * 1.1f, w * 1.1f), m_random.Range(-h * 1.1f, h * 1.1f), kSpawnZ};
+    if (m_random.Chance(0.5f))
     {
-        position.x = shuttlePosition.x;
-        position.y = shuttlePosition.y;
+        position.x = Clamp(shuttlePosition.x + m_random.Range(-9.0f, 9.0f), -w, w);
+        position.y = Clamp(shuttlePosition.y + m_random.Range(-6.0f, 6.0f), -h, h);
     }
 
     // dynamic_cast asks "is this Obstacle really an Asteroid?"

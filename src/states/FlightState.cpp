@@ -272,7 +272,7 @@ void FlightState::Draw() const
     m_particles.Draw();
     EndMode3D();
 
-    m_hud.Draw(m_shuttle, m_camera.View(), m_score.Score(), m_distance / kUnitsPerKm,
+    m_hud.Draw(m_shuttle, m_field, m_camera.View(), m_score.Score(), m_distance / kUnitsPerKm,
                kMaxWarnings - m_warnings, kMaxWarnings, m_level);
     if (m_rulesTime >= 0.0f) DrawRules();
 

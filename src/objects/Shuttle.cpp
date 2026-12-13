@@ -128,16 +128,24 @@ void Shuttle::UpdateExhaust(float deltaSeconds)
 
 void Shuttle::UpdateBoost(float deltaSeconds)
 {
-    // Boost only works while there is something left in the meter.
-    m_boosting = m_controls.boost && m_boost > 0.0f;
+    // Once the meter runs empty, boost is locked until it has refilled
+    // completely. (Without the lock, the meter would refill a tiny bit each
+    // frame and boosting could carry on for ever.)
+    m_boosting = m_controls.boost && !m_boostLocked;
 
     if (m_boosting)
     {
         m_boost = std::max(0.0f, m_boost - kBoostDrain * deltaSeconds);
+        if (m_boost <= 0.0f)
+        {
+            m_boostLocked = true;
+            m_boosting = false;
+        }
     }
     else
     {
         m_boost = std::min(1.0f, m_boost + kBoostRecharge * deltaSeconds);
+        if (m_boost >= 1.0f) m_boostLocked = false;
     }
 
     const float targetSpeed = (m_boosting ? kBoostSpeed : kCruiseSpeed) * m_speedScale;
