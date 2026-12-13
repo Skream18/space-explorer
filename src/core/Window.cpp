@@ -18,6 +18,10 @@ Window::Window(int width, int height, const std::string& title)
     // By default raylib closes the window when ESC is pressed. We want each
     // screen of the game to decide what ESC does, so we switch that off.
     SetExitKey(KEY_NULL);
+
+    // Make all file paths relative to the folder that holds the .exe, so
+    // "assets/..." is found no matter where the game was started from.
+    ChangeDirectory(GetApplicationDirectory());
 }
 
 Window::~Window()

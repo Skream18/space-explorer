@@ -4,9 +4,19 @@ A 3D space shuttle game written in **C++17** with the **raylib** library (no gam
 Launch the shuttle from Earth, then fly through space: shoot the asteroids, but protect the
 satellites, CubeSats and astronauts drifting in your path.
 
-> **Status: milestone 2 of 7.** Title screen, then free flight: the NASA shuttle model (or a
-> built-in fallback) with smooth steering, banking, boost, a chase camera and a starfield.
-> Obstacles, the laser and scoring arrive in milestone 3.
+> **Status: milestone 3 of 7.** The game is playable: dodge and shoot asteroids, protect
+> satellites, CubeSats and astronauts, with hull damage, scoring and a game-over screen.
+> Planets, particle effects, the launch cinematic and sound are still to come.
+
+## How to play
+
+| Object | Fly into it | Shoot it |
+|---|---|---|
+| Asteroid | hull damage | destroyed, points (small 1 hit, medium 2, large 3) |
+| Satellite, CubeSat, astronaut (blue brackets) | hull damage and a mission warning | -500 points and a mission warning |
+
+The run ends when the hull reaches zero or you collect **3 mission warnings**.
+You score 1 point per km, plus 25 for a near miss with a rock.
 
 ## Build and run (Windows)
 
@@ -49,7 +59,10 @@ adding a model or texture.
 | W / S or Up / Down | Climb / dive |
 | A / D or Left / Right | Move left / right (the shuttle banks into the turn) |
 | Left Shift (hold) | Boost: faster, bigger flames, drains the boost meter |
-| ESC | Quit (title screen) / back to title (flight screen) |
+| SPACE (hold) | Fire the laser (it overheats if held too long) |
+| P | Pause |
+| R | Restart (game-over screen) |
+| ESC | Quit (title and game-over screens) / back to title (flight) |
 | F3 | Show or hide the frame rate |
 
 ## Project structure
@@ -60,11 +73,16 @@ assets/                models, textures, sounds, shaders (copied next to the .ex
 src/main.cpp           program entry point: creates a Game and runs it
 src/core/              Game, Window, GameState, GameStateManager, GameContext,
                        AssetManager, ModelResource
-src/states/            one class per screen: TitleState, FlightState (more to come)
-src/objects/           things in the 3D world: GameObject (base), Shuttle
+src/states/            one class per screen: TitleState, FlightState, GameOverState
+src/objects/           GameObject (base), Shuttle, Obstacle, Asteroid, ProtectedObject,
+                       Satellite, CubeSat, Astronaut, LaserBolt, HitResult
+src/weapons/           LaserCannon
+src/fx/                ParticleSystem
+src/ui/                HUD
+src/systems/           ScoreManager
 src/camera/            CameraController (interface), ChaseCamera
-src/world/             StarField, SpaceDust
-src/util/              small helpers: Random, MathUtils
+src/world/             ObstacleField, RockMeshFactory, StarField, SpaceDust
+src/util/              small helpers: Random, MathUtils, ObjectPool<T>
 ```
 
 ## OOP concepts used and where
@@ -86,30 +104,39 @@ This section grows with each milestone.
 | **Const-correctness** | Functions that only read are marked `const` | `Draw() const`, getters such as `Shuttle::ForwardSpeed() const` |
 | **Deleted copy operations** | Prevents copying things that must be unique | `Window`, `GameState`, `ModelResource`, `AssetManager` |
 | **Separation of concerns** | Each class has one job | `FlightState` reads the keyboard into `ShuttleControls`; `Shuttle` only applies them |
+| **Multi-level inheritance** | A family tree of classes | `GameObject` -> `Obstacle` -> `ProtectedObject` -> `Satellite` / `CubeSat` / `Astronaut` |
+| **Runtime polymorphism** | The same call does different things | `OnShot()` and `OnCollision()` on an `Obstacle&`: rocks score points, protected objects give warnings |
+| **Templates** | One class that works for many types | `ObjectPool<T>` holds obstacles and laser bolts |
+| **Object pooling** | Reuse objects instead of creating them | `ObstacleField`, `LaserCannon`, `ParticleSystem` |
+| **Operator overloading** | Custom meaning for an operator | `HitResult::operator+=` |
 | **STL containers** | Standard library collections | `std::vector` (stars, dust), `std::unordered_map` (asset cache) |
 | **Design pattern: State** | Each screen is an object; the manager switches between them | `src/core/` + `src/states/` |
 
 ## Assets and fallbacks
 
-| File | Used for | If it is missing |
+| File in `assets/` | Used for | If it is missing |
 |---|---|---|
-| `assets/models/shuttle.glb` | Player shuttle | A shuttle built from simple shapes in code |
+| `models/shuttle.glb` | Player shuttle | Shuttle built from shapes in code |
+| `models/asteroid.glb` | Some asteroids (NASA "1999 RQ36", Bennu) | Rocks generated in code (also used for the rest) |
+| `models/hubble.glb`, `tdrs.glb` | Satellites | Box with solar panels |
+| `models/cubesat1.glb`, `cubesat2.glb` | CubeSats | Small cube |
+| `models/astronaut.glb` | Astronaut | Simple figure |
+| `shaders/lit.vs`, `lit.fs` | Sunlight on models | Models are drawn unlit |
 
-The game never crashes on a missing asset; it prints a `WARNING: ASSETS: ...` line in the
-console and uses the fallback.
+The game never crashes on a missing asset; it prints a `WARNING: ASSETS: ...` line and uses the
+fallback.
 
-### Where the shuttle model comes from
+### Where the models come from
 
-NASA's free 3D model **"Space Shuttle (D)"** from
-[NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Space%20Shuttle%20(D)).
-The original file uses Draco mesh compression and WebP textures, which raylib cannot read, so it
-was converted once to a plain `.glb` with PNG textures (using the free
-[glTF-Transform](https://gltf-transform.dev/) tool). The game turns and scales it at load time
-(`Shuttle.cpp`, `m_modelFix`). This model has no engine bells, so the game draws them.
+All are from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models).
+The originals use compression or texture formats raylib cannot read, so each was converted once to
+a plain `.glb` with PNG textures (using [glTF-Transform](https://gltf-transform.dev/)). The shuttle
+is "Space Shuttle (D)" with its two cargo bay door files merged in (their texture images were not
+published, so the doors are plain white). It has no engine bells, so the game draws them.
 
 ## Credits
 
 - [raylib](https://www.raylib.com/) by Ramon Santamaria and contributors (zlib licence).
-- Space Shuttle 3D model: [NASA 3D Resources](https://nasa3d.arc.nasa.gov/) (free to use; see
+- 3D models: [NASA 3D Resources](https://nasa3d.arc.nasa.gov/) (free to use; see
   NASA's [media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/)).
   Not endorsed by NASA.

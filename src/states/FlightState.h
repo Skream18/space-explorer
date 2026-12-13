@@ -2,20 +2,25 @@
 // =============================================================================
 //  FlightState - the main gameplay screen.
 //
-//  It is built from smaller objects (composition): the shuttle, the camera
-//  that follows it, the stars and the space dust. Each frame it:
+//  It is built from smaller objects (composition). Each frame it:
 //    1. reads the keyboard and passes the controls to the shuttle,
 //    2. updates every object,
-//    3. draws the 3D scene, then the 2D readouts on top.
-//
-//  Milestone 3 adds the obstacles, the laser and the full HUD.
+//    3. checks what hit what, and applies the results,
+//    4. draws the 3D scene, then the HUD on top.
 // =============================================================================
 
 #include "camera/ChaseCamera.h"
 #include "core/GameState.h"
+#include "fx/ParticleSystem.h"
+#include "objects/HitResult.h"
 #include "objects/Shuttle.h"
+#include "systems/ScoreManager.h"
+#include "ui/HUD.h"
+#include "world/ObstacleField.h"
 #include "world/SpaceDust.h"
 #include "world/StarField.h"
+
+class Obstacle;
 
 class FlightState : public GameState
 {
@@ -28,14 +33,28 @@ public:
 
 private:
     ShuttleControls ReadControls() const;
-    void DrawReadouts() const;
+    void CheckLaserHits();
+    void CheckShuttleHits();
+    void Apply(const HitResult& result, const Obstacle& obstacle);
+    void CheckGameOver(float deltaSeconds);
 
-    // Members are built in this order. The camera needs the shuttle to exist
-    // already (it follows it), so the shuttle MUST be declared first.
-    Shuttle     m_shuttle;
-    ChaseCamera m_camera;
-    StarField   m_stars;
-    SpaceDust   m_dust;
+    // Members are built in this order. The camera follows the shuttle, so the
+    // shuttle MUST be declared first.
+    Shuttle        m_shuttle;
+    ChaseCamera    m_camera;
+    StarField      m_stars;
+    SpaceDust      m_dust;
+    ObstacleField  m_field;
+    ParticleSystem m_particles;
+    HUD            m_hud;
+    ScoreManager   m_score;
 
-    float m_distance = 0.0f;  // world units travelled
+    float m_distance = 0.0f;      // world units travelled
+    float m_scoreCarry = 0.0f;    // fractions of distance points
+    float m_endTimer = 0.0f;      // counts down after the run has ended
+    int   m_warnings = 0;
+    bool  m_over = false;
+    bool  m_paused = false;
+
+    static constexpr int kMaxWarnings = 3;
 };

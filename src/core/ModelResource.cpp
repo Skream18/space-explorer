@@ -10,6 +10,20 @@ ModelResource::ModelResource(const std::string& path)
     m_valid = (m_model.meshCount > 0 && m_model.meshes != nullptr);
 }
 
+ModelResource::ModelResource(const Mesh& mesh)
+    : m_model(LoadModelFromMesh(mesh))
+    , m_valid(true)
+{
+}
+
+void ModelResource::SetShader(const Shader& shader)
+{
+    for (int i = 0; i < m_model.materialCount; ++i)
+    {
+        m_model.materials[i].shader = shader;
+    }
+}
+
 ModelResource::~ModelResource()
 {
     if (m_valid)

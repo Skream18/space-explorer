@@ -1,75 +1,199 @@
 #include "states/FlightState.h"
 
 #include <memory>  // std::make_unique
-#include <string>
 
 #include "core/AssetManager.h"
 #include "core/GameStateManager.h"
+#include "objects/ProtectedObject.h"
 #include "raylib.h"
+#include "raymath.h"
+#include "states/GameOverState.h"
 #include "states/TitleState.h"
 
 namespace
 {
-const char* const kShuttleModelPath = "assets/models/shuttle.glb";
-
-const Color kHudWhite = {235, 240, 245, 255};
-const Color kHudBlue  = {150, 190, 225, 255};
-
 constexpr float kUnitsPerKm = 10.0f;  // how world units convert to the "km" shown
+const Color kWhite = {235, 240, 245, 255};
+const Color kAmber = {255, 190, 90, 255};
 
-// True if any of the given keys is held down.
 bool AnyKeyDown(int keyA, int keyB)
 {
     return IsKeyDown(keyA) || IsKeyDown(keyB);
 }
 
-// A thin outlined bar: label, frame, and a fill for 'fraction' (0..1).
-void DrawMeter(const char* label, int x, int y, int width, int textSize, float fraction)
+// Shortest distance from point p to the line segment a-b. Fast things can jump
+// past each other in one frame, so we test the whole path, not just the end.
+float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
 {
-    const int height = textSize / 2;
-    DrawText(label, x, y, textSize, kHudBlue);
-    const int barY = y + textSize + 4;
-    DrawRectangleLines(x, barY, width, height, kHudBlue);
-    DrawRectangle(x + 2, barY + 2, static_cast<int>(static_cast<float>(width - 4) * fraction),
-                  height - 4, kHudWhite);
+    const Vector3 ab = Vector3Subtract(b, a);
+    const float lengthSquared = Vector3LengthSqr(ab);
+    const float t = lengthSquared > 0.0f
+                        ? Clamp(Vector3DotProduct(Vector3Subtract(p, a), ab) / lengthSquared, 0.0f, 1.0f)
+                        : 0.0f;
+    return Vector3Distance(p, Vector3Add(a, Vector3Scale(ab, t)));
 }
 }  // namespace
 
 FlightState::FlightState(GameContext& context)
     : GameState(context)
-    , m_shuttle(Assets().GetModel(kShuttleModelPath))  // nullptr -> fallback shuttle
+    , m_shuttle(Assets().GetModel("assets/models/shuttle.glb"))  // nullptr -> fallback
     , m_camera(m_shuttle)
+    , m_field(Assets())
 {
 }
 
 ShuttleControls FlightState::ReadControls() const
 {
     ShuttleControls controls;
+    if (m_over) return controls;  // no steering after the run has ended
 
-    // Each pair of keys gives -1, 0 or +1 on its axis.
     if (AnyKeyDown(KEY_A, KEY_LEFT))  controls.horizontal -= 1.0f;
     if (AnyKeyDown(KEY_D, KEY_RIGHT)) controls.horizontal += 1.0f;
     if (AnyKeyDown(KEY_W, KEY_UP))    controls.vertical += 1.0f;
     if (AnyKeyDown(KEY_S, KEY_DOWN))  controls.vertical -= 1.0f;
 
     controls.boost = AnyKeyDown(KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT);
+    controls.fire = IsKeyDown(KEY_SPACE);
     return controls;
 }
 
 void FlightState::Update(float deltaSeconds)
 {
-    if (!Manager().IsTransitioning() && IsKeyPressed(KEY_ESCAPE))
+    if (!Manager().IsTransitioning())
     {
-        Manager().ChangeState(std::make_unique<TitleState>(Context()));
-        return;
+        if (IsKeyPressed(KEY_ESCAPE))
+        {
+            Manager().ChangeState(std::make_unique<TitleState>(Context()));
+            return;
+        }
+        if (IsKeyPressed(KEY_P)) m_paused = !m_paused;
     }
+    if (m_paused) return;
 
     m_shuttle.SetControls(ReadControls());
     m_shuttle.Update(deltaSeconds);
     m_camera.Update(deltaSeconds);
     m_dust.Update(deltaSeconds, m_shuttle.ForwardSpeed());
+    m_field.Update(deltaSeconds, m_shuttle.ForwardSpeed(), m_shuttle.Position());
+    m_particles.Update(deltaSeconds, m_shuttle.ForwardSpeed());
+    m_hud.Update(deltaSeconds);
 
-    m_distance += m_shuttle.ForwardSpeed() * deltaSeconds;
+    if (!m_over)
+    {
+        m_distance += m_shuttle.ForwardSpeed() * deltaSeconds;
+
+        // One point for every km flown.
+        m_scoreCarry += m_shuttle.ForwardSpeed() * deltaSeconds / kUnitsPerKm;
+        const int whole = static_cast<int>(m_scoreCarry);
+        m_scoreCarry -= static_cast<float>(whole);
+        m_score.Add(whole);
+
+        CheckLaserHits();
+        CheckShuttleHits();
+    }
+
+    CheckGameOver(deltaSeconds);
+}
+
+void FlightState::CheckLaserHits()
+{
+    m_shuttle.Cannon().Bolts().ForEachActive([&](LaserBolt& bolt) {
+        m_field.Obstacles().ForEachActive([&](Obstacle& obstacle) {
+            if (!bolt.IsActive()) return;  // already used up on another target
+
+            // Stretch the bolt's path by the obstacle's own movement.
+            const float moved = obstacle.Position().z - obstacle.PreviousPosition().z;
+            Vector3 end = bolt.Position();
+            end.z -= moved;
+            const float reach = obstacle.Radius() + bolt.Radius() + 0.3f;
+            if (DistanceToSegment(obstacle.Position(), bolt.PreviousPosition(), end) > reach) return;
+
+            bolt.SetActive(false);
+            const HitResult result = obstacle.OnShot();
+            const bool destroyed = !obstacle.IsActive();
+            m_particles.Burst(destroyed ? obstacle.Position() : bolt.Position(), obstacle.DebrisColor(),
+                              destroyed ? 40 : 8, destroyed ? 18.0f : 8.0f);
+            Apply(result, obstacle);
+        });
+    });
+}
+
+void FlightState::CheckShuttleHits()
+{
+    const Vector3 ship = m_shuttle.Position();
+
+    m_field.Obstacles().ForEachActive([&](Obstacle& obstacle) {
+        const float reach = m_shuttle.Radius() + obstacle.Radius() * 0.85f;
+
+        if (DistanceToSegment(ship, obstacle.PreviousPosition(), obstacle.Position()) < reach)
+        {
+            if (m_shuttle.IsInvulnerable()) return;
+            const HitResult result = obstacle.OnCollision();
+            m_particles.Burst(obstacle.Position(), obstacle.DebrisColor(), 50, 20.0f);
+            Apply(result, obstacle);
+        }
+        else if (obstacle.ConsumePassed(ship.z) && !obstacle.IsProtected())
+        {
+            // Near miss: a rock slipped past very close.
+            const float side = Vector2Distance({ship.x, ship.y},
+                                               {obstacle.Position().x, obstacle.Position().y});
+            if (side < reach + 2.5f)
+            {
+                m_score.Add(25);
+                m_hud.ShowMessage("NEAR MISS  +25", kWhite);
+            }
+        }
+    });
+}
+
+void FlightState::Apply(const HitResult& result, const Obstacle& obstacle)
+{
+    m_score.Add(result.score);
+
+    if (result.damage > 0.0f)
+    {
+        m_shuttle.TakeDamage(result.damage);
+        m_camera.AddShake(0.2f + result.damage * 0.02f);
+        m_hud.Flash();
+    }
+
+    if (result.warnings > 0)
+    {
+        m_warnings += result.warnings;
+        const auto* protectedObject = dynamic_cast<const ProtectedObject*>(&obstacle);
+        const char* what = protectedObject != nullptr ? protectedObject->Label() : "OBJECT";
+        m_hud.ShowMessage(TextFormat("MISSION WARNING: %s LOST", what), kAmber);
+    }
+}
+
+void FlightState::CheckGameOver(float deltaSeconds)
+{
+    if (!m_over && (m_shuttle.IsDestroyed() || m_warnings >= kMaxWarnings))
+    {
+        m_over = true;
+        m_endTimer = 1.8f;  // let the player see what happened
+        if (m_shuttle.IsDestroyed())
+        {
+            m_particles.Burst(m_shuttle.Position(), Color{255, 160, 60, 255}, 250, 25.0f);
+            m_particles.Burst(m_shuttle.Position(), Color{235, 235, 230, 255}, 120, 14.0f);
+            m_camera.AddShake(1.5f);
+        }
+        return;
+    }
+
+    if (!m_over) return;
+
+    m_endTimer -= deltaSeconds;
+    if (m_endTimer <= 0.0f && !Manager().IsTransitioning())
+    {
+        RunResult result;
+        result.newBest = m_score.SaveIfBest();
+        result.score = m_score.Score();
+        result.best = m_score.Best();
+        result.distanceKm = m_distance / kUnitsPerKm;
+        result.shuttleLost = m_shuttle.IsDestroyed();
+        Manager().ChangeState(std::make_unique<GameOverState>(Context(), result));
+    }
 }
 
 void FlightState::Draw() const
@@ -79,30 +203,18 @@ void FlightState::Draw() const
     BeginMode3D(m_camera.View());
     m_stars.Draw(m_camera.View());  // background first
     m_dust.Draw();
+    m_field.Draw();
     m_shuttle.Draw();
+    m_particles.Draw();
     EndMode3D();
 
-    DrawReadouts();
-}
+    m_hud.Draw(m_shuttle, m_field, m_camera.View(), m_score.Score(), m_distance / kUnitsPerKm,
+               m_warnings, kMaxWarnings);
 
-void FlightState::DrawReadouts() const
-{
-    // A simple placeholder readout; milestone 3 replaces it with the HUD class.
-    const int height = GetScreenHeight();
-    const int size   = height / 40;
-    const int left   = size * 2;
-    const int top    = height - size * 9;
-
-    const std::string speed = "SPEED     " + std::to_string(static_cast<int>(m_shuttle.ForwardSpeed() * 36.0f)) + " km/h";
-    const std::string distance = "DISTANCE  " + std::to_string(static_cast<int>(m_distance / kUnitsPerKm)) + " km";
-    DrawText(speed.c_str(), left, top, size, kHudWhite);
-    DrawText(distance.c_str(), left, top + size + 6, size, kHudWhite);
-
-    const int meterWidth = size * 10;
-    DrawMeter("HULL", left, top + size * 3, meterWidth, size, m_shuttle.Health() / Shuttle::kMaxHealth);
-    DrawMeter("BOOST", left + meterWidth + size * 2, top + size * 3, meterWidth, size, m_shuttle.BoostFraction());
-
-    const char* help = "WASD / arrows: steer    SHIFT: boost    ESC: title";
-    DrawText(help, GetScreenWidth() - MeasureText(help, size) - left, height - size * 2, size,
-             Fade(kHudBlue, 0.7f));
+    if (m_paused)
+    {
+        const int size = GetScreenHeight() / 12;
+        DrawText("PAUSED", (GetScreenWidth() - MeasureText("PAUSED", size)) / 2,
+                 GetScreenHeight() / 2 - size, size, kWhite);
+    }
 }

@@ -22,6 +22,7 @@
 // =============================================================================
 
 #include "objects/GameObject.h"
+#include "weapons/LaserCannon.h"
 #include "raylib.h"
 
 class ModelResource;
@@ -32,6 +33,7 @@ struct ShuttleControls
     float horizontal = 0.0f;  // -1 = left,  +1 = right
     float vertical   = 0.0f;  // -1 = down,  +1 = up
     bool  boost      = false;
+    bool  fire       = false;
 };
 
 class Shuttle : public GameObject
@@ -54,6 +56,12 @@ public:
 
     void TakeDamage(float amount);
 
+    // Brief protection after a hit, so one rock cannot hit twice.
+    bool IsInvulnerable() const { return m_invulnerable > 0.0f; }
+
+    LaserCannon&       Cannon() { return m_cannon; }
+    const LaserCannon& Cannon() const { return m_cannon; }
+
     // The play area: the shuttle's centre stays within +/- these values.
     static constexpr float kAreaHalfWidth  = 14.0f;
     static constexpr float kAreaHalfHeight = 8.0f;
@@ -75,6 +83,8 @@ private:
     Matrix m_modelFix{};  // turns and scales the NASA model to face -Z, kLength long
 
     ShuttleControls m_controls;
+    LaserCannon     m_cannon;   // composition: the shuttle HAS a cannon
+    float           m_invulnerable = 0.0f;  // seconds left
 
     Vector3 m_velocity{0.0f, 0.0f, 0.0f};  // sideways / up-down speed
     float m_forwardSpeed = 0.0f;

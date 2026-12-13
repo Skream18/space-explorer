@@ -1,6 +1,39 @@
 #include "core/AssetManager.h"
 
 #include "raylib.h"
+#include "rlgl.h"
+
+AssetManager::AssetManager()
+{
+    const char* vertex = "assets/shaders/lit.vs";
+    const char* fragment = "assets/shaders/lit.fs";
+    if (FileExists(vertex) && FileExists(fragment))
+    {
+        m_lighting = LoadShader(vertex, fragment);
+        // If compiling fails raylib hands back its default shader instead.
+        m_hasLighting = m_lighting.id != rlGetShaderIdDefault();
+    }
+    if (!m_hasLighting)
+    {
+        TraceLog(LOG_WARNING, "ASSETS: lighting shader unavailable - models are drawn unlit");
+    }
+}
+
+AssetManager::~AssetManager()
+{
+    if (m_hasLighting)
+    {
+        UnloadShader(m_lighting);
+    }
+}
+
+void AssetManager::ApplyLighting(ModelResource& model) const
+{
+    if (m_hasLighting)
+    {
+        model.SetShader(m_lighting);
+    }
+}
 
 const ModelResource* AssetManager::GetModel(const std::string& path)
 {
@@ -29,6 +62,7 @@ const ModelResource* AssetManager::GetModel(const std::string& path)
         }
         else
         {
+            ApplyLighting(*model);
             TraceLog(LOG_INFO, "ASSETS: loaded '%s'", path.c_str());
         }
     }

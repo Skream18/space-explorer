@@ -91,6 +91,9 @@ void Shuttle::Update(float deltaSeconds)
     m_time += deltaSeconds;
     UpdateBoost(deltaSeconds);
     UpdateSteering(deltaSeconds);
+
+    m_invulnerable = std::max(0.0f, m_invulnerable - deltaSeconds);
+    m_cannon.Update(deltaSeconds, m_controls.fire && !IsDestroyed(), m_position);
 }
 
 void Shuttle::UpdateBoost(float deltaSeconds)
@@ -146,6 +149,7 @@ void Shuttle::UpdateSteering(float deltaSeconds)
 void Shuttle::TakeDamage(float amount)
 {
     m_health = std::max(0.0f, m_health - amount);
+    m_invulnerable = 1.2f;
 }
 
 Matrix Shuttle::WorldTransform() const
@@ -157,6 +161,15 @@ Matrix Shuttle::WorldTransform() const
 
 void Shuttle::Draw() const
 {
+    m_cannon.Draw();
+
+    // A destroyed shuttle vanishes; a freshly hit one blinks.
+    const bool blinkedOff = IsInvulnerable() && static_cast<int>(m_invulnerable * 12.0f) % 2 == 0;
+    if (IsDestroyed() || blinkedOff)
+    {
+        return;
+    }
+
     if (m_model != nullptr)
     {
         DrawModel();

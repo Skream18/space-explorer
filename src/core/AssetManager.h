@@ -21,7 +21,8 @@
 class AssetManager
 {
 public:
-    AssetManager() = default;
+    AssetManager();   // loads the lighting shader (needs an open window)
+    ~AssetManager();
     AssetManager(const AssetManager&) = delete;
     AssetManager& operator=(const AssetManager&) = delete;
 
@@ -29,7 +30,13 @@ public:
     // The pointer is NON-owning: the AssetManager keeps ownership.
     const ModelResource* GetModel(const std::string& path);
 
+    // Applies the game's lighting shader to a model built in code.
+    void ApplyLighting(ModelResource& model) const;
+
 private:
+    Shader m_lighting{};
+    bool   m_hasLighting = false;
+
     // Key = file path. A null entry remembers "we tried and it failed", so a
     // missing file is reported only once instead of every frame.
     std::unordered_map<std::string, std::unique_ptr<ModelResource>> m_models;

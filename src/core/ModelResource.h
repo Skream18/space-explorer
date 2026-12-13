@@ -17,6 +17,9 @@ public:
     // Loads a model file (.glb, .gltf, .obj). Check IsValid() afterwards.
     explicit ModelResource(const std::string& path);
 
+    // Takes ownership of a mesh built in code (already uploaded to the GPU).
+    explicit ModelResource(const Mesh& mesh);
+
     ~ModelResource();
 
     // One owner only: copying would lead to the model being freed twice.
@@ -28,6 +31,9 @@ public:
 
     // The smallest box containing every vertex, in the file's own units.
     BoundingBox Bounds() const;
+
+    // Makes every part of the model draw with the given shader (lighting).
+    void SetShader(const Shader& shader);
 
 private:
     Model m_model{};

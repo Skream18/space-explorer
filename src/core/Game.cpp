@@ -18,10 +18,6 @@ Game::Game()
     : m_window(kStartWidth, kStartHeight, "SPACE EXPLORE")
     , m_context{m_states, m_assets}
 {
-    // Make all file paths relative to the folder that holds the .exe, so
-    // "assets/..." is found no matter where the game was started from.
-    ChangeDirectory(GetApplicationDirectory());
-
     // The camera only draws things between these two distances. raylib's
     // default far limit (1000) would cut off the stars and distant planets.
     rlSetClipPlanes(0.1, 5000.0);
