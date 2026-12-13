@@ -22,6 +22,7 @@
 #include "world/PlanetField.h"
 #include "world/SpaceDust.h"
 #include "world/StarField.h"
+#include "util/Random.h"
 
 class Obstacle;
 
@@ -40,6 +41,8 @@ private:
     void CheckShuttleHits();
     void Apply(const HitResult& result, const Obstacle& obstacle);
     void CheckGameOver(float deltaSeconds);
+    void UpdatePauseMenu();
+    void DrawPauseMenu() const;
 
     // Members are built in this order. The camera follows the shuttle, so the
     // shuttle MUST be declared first.
@@ -62,6 +65,8 @@ private:
     int   m_warnings = 0;
     bool  m_over = false;
     bool  m_paused = false;
+    int   m_menuChoice = 0;   // which pause-menu line is selected
+    Random m_random;          // slight pitch changes for repeated sounds
 
     static constexpr int kMaxWarnings = 3;
 };

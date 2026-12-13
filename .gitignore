@@ -1,5 +1,6 @@
 # Build output (CMake generates everything in here)
 build/
+build-*/
 out/
 cmake-build-*/
 

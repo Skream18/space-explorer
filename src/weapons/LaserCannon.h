@@ -19,6 +19,7 @@ public:
 
     float Heat() const { return m_heat; }  // 0 = cold, 1 = overheated
     bool  IsOverheated() const { return m_overheated; }
+    bool  FiredThisFrame() const { return m_fired; }  // for the shot sound
     ObjectPool<LaserBolt>& Bolts() { return m_bolts; }
 
 private:
@@ -27,4 +28,5 @@ private:
     float m_cooldown = 0.0f;  // time until the next shot is allowed
     bool  m_overheated = false;
     bool  m_leftNext = true;
+    bool  m_fired = false;
 };

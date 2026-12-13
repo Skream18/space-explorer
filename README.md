@@ -4,9 +4,9 @@ A 3D space shuttle game written in **C++17** with the **raylib** library (no gam
 Launch the shuttle from Earth, then fly through space: shoot the asteroids, but protect the
 satellites, CubeSats and astronauts drifting in your path.
 
-> **Status: milestone 6 of 7.** Title screen, a 40-second launch cinematic (countdown,
-> liftoff, booster and tank separation, orbit; ENTER skips it), then the game. Sound and final
-> polish are still to come.
+The game has a title screen, a 40-second launch cinematic (countdown, liftoff, booster and
+tank separation, orbit; ENTER skips it), the flight itself, and a game-over screen with a saved
+best score. All sound is generated in code.
 
 ## How to play
 
@@ -45,13 +45,22 @@ Steps:
    .\build\Release\space_explore.exe
    ```
 
-**MinGW / Linux / macOS:** the same `cmake -B build` and `cmake --build build` commands work;
-the program is then at `build/space_explore` (no `Release` folder).
+**MinGW (for example from MSYS2):** with MinGW's `bin` folder on the PATH:
+```powershell
+cmake -B build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build-mingw
+.\build-mingw\space_explore.exe
+```
+The MinGW build links its C++ runtime into the `.exe`, so it runs without extra DLLs.
+
+**Linux / macOS:** the same `cmake -B build` and `cmake --build build` commands should work (raylib
+supports both), but they have not been tested for this project. The program is then at
+`build/space_explore`.
 
 The build copies the `assets/` folder next to the program automatically, so just rebuild after
 adding a model or texture.
 
-## Controls (so far)
+## Controls
 
 | Key | Action |
 |---|---|
@@ -60,9 +69,10 @@ adding a model or texture.
 | A / D or Left / Right | Move left / right (the shuttle banks into the turn) |
 | Left Shift (hold) | Boost: faster, bigger flames, drains the boost meter |
 | SPACE (hold) | Fire the laser (it overheats if held too long) |
-| P | Pause |
+| P or ESC (in flight) | Pause menu: resume, restart or quit to the title |
+| M | Mute or unmute all sound |
 | R | Restart (game-over screen) |
-| ESC | Quit (title and game-over screens) / back to title (flight) |
+| ESC | Quit (title and game-over screens) |
 | F3 | Show or hide the frame rate |
 
 ## Project structure
@@ -80,7 +90,7 @@ src/objects/           GameObject (base), Shuttle, Obstacle, Asteroid, Protected
 src/weapons/           LaserCannon
 src/fx/                ParticleSystem, ParticleEmitter, Effects
 src/ui/                HUD
-src/systems/           ScoreManager
+src/systems/           ScoreManager, AudioManager
 src/camera/            CameraController (interface), ChaseCamera, CinematicCamera
 src/world/             ObstacleField, RockMeshFactory, StarField, SpaceDust, PlanetField,
                        PlanetLibrary, PlanetTextureFactory, PlanetMeshFactory, LaunchSequence
@@ -114,8 +124,25 @@ This section grows with each milestone.
 | **Reuse through composition** | One class used in several places | `ParticleSystem` + `ParticleEmitter` make the engine flames (`Shuttle`), smoke and explosions (`FlightState`) |
 | **Polymorphic containers** | Different classes in one list, used through their base | `LaunchState` keeps the tank and boosters in a `std::vector<std::unique_ptr<StackPart>>` and updates/draws them in one loop |
 | **Separating data from presentation** | Logic and drawing in different classes | `LaunchSequence` is the timeline (what happens when); `LaunchState` only shows it |
+| **Templates (functions)** | One function that works with any callable | `Synthesise()` in `AudioManager.cpp` takes any "sample" function and turns it into a sound |
 | **STL containers** | Standard library collections | `std::vector` (stars, dust), `std::unordered_map` (asset cache) |
 | **Design pattern: State** | Each screen is an object; the manager switches between them | `src/core/` + `src/states/` |
+
+## Sound
+
+There are no sound files. `AudioManager` calculates every sound when the game starts, sample by
+sample, like a synthesiser:
+
+| Sound | How it is made |
+|---|---|
+| Countdown beep | A pure 880 Hz sine wave |
+| Laser | A square wave sweeping quickly downwards |
+| Rock hit | A burst of random noise that dies away |
+| Explosion, rocket roar, engine | "Brown" noise (a random walk) for a deep rumble |
+| Mission warning | Two alternating tones |
+| Stage separation | A low thump plus a hiss |
+
+If the computer has no audio device the game prints a warning and runs silently.
 
 ## Assets and fallbacks
 

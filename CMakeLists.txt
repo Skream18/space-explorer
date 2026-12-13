@@ -51,6 +51,9 @@ FetchContent_Declare(
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
     SYSTEM   # treat raylib headers as "system" headers: their warnings are not ours
 )
+# raylib's own build script uses an old-style setting that makes CMake print a
+# "deprecation" warning. It is harmless and not about our code, so we hide it.
+set(CMAKE_WARN_DEPRECATED OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(raylib)
 
 # --- Our game ------------------------------------------------------------------
@@ -74,6 +77,12 @@ if(MSVC)
     target_compile_options(space_explore PRIVATE /W4 /permissive- /utf-8)
 else()
     target_compile_options(space_explore PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# MinGW: put the C++ runtime inside the .exe, so it runs on any Windows PC
+# without needing MinGW's DLL files next to it.
+if(MINGW)
+    target_link_options(space_explore PRIVATE -static)
 endif()
 
 # Makes "space_explore" the project Visual Studio runs when you press F5.

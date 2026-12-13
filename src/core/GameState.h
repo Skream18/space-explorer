@@ -53,6 +53,7 @@ protected:
     GameStateManager& Manager() const { return m_context.states; }
     AssetManager&     Assets() const { return m_context.assets; }
     PlanetLibrary&    Planets() const { return m_context.planets; }
+    AudioManager&     Audio() const { return m_context.audio; }
 
 private:
     GameContext& m_context;

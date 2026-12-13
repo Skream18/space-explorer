@@ -9,6 +9,7 @@
 #include "objects/ExternalTank.h"
 #include "raymath.h"
 #include "states/FlightState.h"
+#include "systems/AudioManager.h"
 
 namespace
 {
@@ -84,7 +85,9 @@ void LaunchState::Update(float deltaSeconds)
         GoToFlight();
     }
 
+    const int countdownBefore = m_sequence.Countdown();
     m_sequence.Update(deltaSeconds);
+    PlaySounds(countdownBefore);
     UpdateStack(deltaSeconds);
     HandleSeparations();
     for (auto& part : m_parts) part->Update(deltaSeconds);  // polymorphic calls
@@ -101,6 +104,31 @@ void LaunchState::Update(float deltaSeconds)
 
     m_flash = std::max(0.0f, m_flash - deltaSeconds * 2.0f);
     if (m_sequence.IsFinished()) GoToFlight();
+}
+
+void LaunchState::PlaySounds(int countdownBefore)
+{
+    const float t = m_sequence.Time();
+
+    // A beep for each new countdown number; a higher one at zero.
+    if (t < LaunchSequence::kLiftoff && m_sequence.Countdown() != countdownBefore)
+    {
+        Audio().Play(AudioManager::Effect::Beep, 0.6f, 1.0f);
+    }
+    if (m_sequence.Crossed(LaunchSequence::kLiftoff)) Audio().Play(AudioManager::Effect::Beep, 0.7f, 1.5f);
+
+    if (m_sequence.Crossed(LaunchSequence::kBoosterSeparation) || m_sequence.Crossed(LaunchSequence::kTankSeparation))
+    {
+        Audio().Play(AudioManager::Effect::Separation, 0.9f);
+    }
+
+    // The roar: grows at ignition, loudest at liftoff, thins out as the air does.
+    float roar = 0.0f;
+    if (t >= LaunchSequence::kIgnition) roar = 0.5f;
+    if (t >= LaunchSequence::kLiftoff) roar = 1.0f - 0.7f * Clamp(m_sequence.Altitude() / 700.0f, 0.0f, 1.0f);
+    if (t >= LaunchSequence::kBoosterSeparation) roar = 0.25f;
+    if (t >= LaunchSequence::kTankSeparation) roar = 0.0f;
+    if (roar > 0.0f) Audio().KeepLoop(AudioManager::Loop::Rumble, roar);
 }
 
 void LaunchState::UpdateStack(float deltaSeconds)

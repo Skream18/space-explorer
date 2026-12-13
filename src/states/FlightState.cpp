@@ -10,6 +10,7 @@
 #include "raymath.h"
 #include "states/GameOverState.h"
 #include "states/TitleState.h"
+#include "systems/AudioManager.h"
 
 namespace
 {
@@ -64,19 +65,29 @@ ShuttleControls FlightState::ReadControls() const
 
 void FlightState::Update(float deltaSeconds)
 {
-    if (!Manager().IsTransitioning())
+    if (Manager().IsTransitioning() && m_paused) return;
+    if (!Manager().IsTransitioning() && !m_over && (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE)))
     {
-        if (IsKeyPressed(KEY_ESCAPE))
-        {
-            Manager().ChangeState(std::make_unique<TitleState>(Context()));
-            return;
-        }
-        if (IsKeyPressed(KEY_P)) m_paused = !m_paused;
+        m_paused = !m_paused;
+        m_menuChoice = 0;
+        return;
     }
-    if (m_paused) return;
+    if (m_paused)
+    {
+        UpdatePauseMenu();
+        return;
+    }
 
     m_shuttle.SetControls(ReadControls());
     m_shuttle.Update(deltaSeconds);
+    if (m_shuttle.Cannon().FiredThisFrame())
+    {
+        Audio().Play(AudioManager::Effect::Laser, 0.35f, m_random.Range(0.92f, 1.08f));
+    }
+    if (!m_shuttle.IsDestroyed())
+    {
+        Audio().KeepLoop(AudioManager::Loop::Engine, m_shuttle.IsBoosting() ? 0.55f : 0.3f);
+    }
     m_camera.Update(deltaSeconds);
     m_dust.Update(deltaSeconds, m_shuttle.ForwardSpeed());
     m_field.Update(deltaSeconds, m_shuttle.ForwardSpeed(), m_shuttle.Position());
@@ -125,6 +136,7 @@ void FlightState::CheckLaserHits()
             bolt.SetActive(false);
             const HitResult result = obstacle.OnShot();
             const bool destroyed = !obstacle.IsActive();
+            if (destroyed) Audio().Play(AudioManager::Effect::Hit, 0.5f, m_random.Range(0.7f, 1.0f));
             if (destroyed) Effects::Break(m_particles, obstacle.Position(), obstacle.DebrisColor(), obstacle.Radius());
             else Effects::Sparks(m_particles, bolt.Position());
             Apply(result, obstacle);
@@ -169,6 +181,7 @@ void FlightState::Apply(const HitResult& result, const Obstacle& obstacle)
         m_shuttle.TakeDamage(result.damage);
         m_camera.AddShake(0.2f + result.damage * 0.02f);
         m_hud.Flash();
+        Audio().Play(AudioManager::Effect::Hit, 0.9f, 0.7f);
     }
 
     if (result.warnings > 0)
@@ -177,6 +190,7 @@ void FlightState::Apply(const HitResult& result, const Obstacle& obstacle)
         const auto* protectedObject = dynamic_cast<const ProtectedObject*>(&obstacle);
         const char* what = protectedObject != nullptr ? protectedObject->Label() : "OBJECT";
         m_hud.ShowMessage(TextFormat("MISSION WARNING: %s LOST", what), kAmber);
+        Audio().Play(AudioManager::Effect::Warning, 0.6f);
     }
 }
 
@@ -189,6 +203,7 @@ void FlightState::CheckGameOver(float deltaSeconds)
         if (m_shuttle.IsDestroyed())
         {
             Effects::Explosion(m_particles, m_shuttle.Position());
+            Audio().Play(AudioManager::Effect::Explosion, 1.0f);
             m_camera.AddShake(1.5f);
         }
         return;
@@ -227,10 +242,50 @@ void FlightState::Draw() const
     m_hud.Draw(m_shuttle, m_field, m_camera.View(), m_score.Score(), m_distance / kUnitsPerKm,
                m_warnings, kMaxWarnings);
 
-    if (m_paused)
+    if (m_paused) DrawPauseMenu();
+}
+
+namespace
+{
+const char* const kMenuItems[] = {"RESUME", "RESTART", "QUIT TO TITLE"};
+constexpr int kMenuCount = 3;
+}
+
+void FlightState::UpdatePauseMenu()
+{
+    if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) m_menuChoice = (m_menuChoice + kMenuCount - 1) % kMenuCount;
+    if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) m_menuChoice = (m_menuChoice + 1) % kMenuCount;
+    if (!IsKeyPressed(KEY_ENTER) && !IsKeyPressed(KEY_KP_ENTER)) return;
+
+    switch (m_menuChoice)
     {
-        const int size = GetScreenHeight() / 12;
-        DrawText("PAUSED", (GetScreenWidth() - MeasureText("PAUSED", size)) / 2,
-                 GetScreenHeight() / 2 - size, size, kWhite);
+    case 0: m_paused = false; break;
+    case 1: Manager().ChangeState(std::make_unique<FlightState>(Context())); break;
+    default: Manager().ChangeState(std::make_unique<TitleState>(Context())); break;
     }
+}
+
+void FlightState::DrawPauseMenu() const
+{
+    const int width = GetScreenWidth();
+    const int height = GetScreenHeight();
+    const int size = height / 22;
+    const Color blue = {150, 190, 225, 255};
+
+    DrawRectangle(0, 0, width, height, Fade(BLACK, 0.55f));
+    const int boxWidth = size * 12;
+    const int boxHeight = size * 9;
+    const int x = (width - boxWidth) / 2;
+    const int y = (height - boxHeight) / 2;
+    DrawRectangleLines(x, y, boxWidth, boxHeight, blue);
+
+    DrawText("PAUSED", x + size, y + size, size * 3 / 2, kWhite);
+    for (int i = 0; i < kMenuCount; ++i)
+    {
+        const int itemY = y + size * 4 + i * size * 3 / 2;
+        const bool chosen = i == m_menuChoice;
+        if (chosen) DrawText(">", x + size, itemY, size, kWhite);
+        DrawText(kMenuItems[i], x + size * 2, itemY, size, chosen ? kWhite : blue);
+    }
+    DrawText("UP / DOWN to choose, ENTER to select, P to resume", x, y + boxHeight + size / 2, size / 2, blue);
 }

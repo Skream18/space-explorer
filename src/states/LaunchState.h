@@ -35,6 +35,7 @@ public:
     const char* Name() const override { return "LaunchState"; }
 
 private:
+    void PlaySounds(int countdownBefore);
     void UpdateStack(float deltaSeconds);
     void HandleSeparations();
     void UpdateEffects(float deltaSeconds);

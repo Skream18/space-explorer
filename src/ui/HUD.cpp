@@ -110,7 +110,7 @@ void HUD::Draw(const Shuttle& shuttle, const ObstacleField& field, const Camera3
                  Fade(m_messageColor, std::min(1.0f, m_messageTime)));
     }
 
-    const char* help = "WASD: steer   SPACE: fire   SHIFT: boost   P: pause   ESC: title";
+    const char* help = "WASD: steer   SPACE: fire   SHIFT: boost   P: pause   M: mute";
     DrawText(help, width - MeasureText(help, text * 3 / 4) - left, height - text * 3 / 2, text * 3 / 4,
              Fade(kBlue, 0.7f));
 }

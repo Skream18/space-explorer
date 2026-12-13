@@ -68,9 +68,9 @@ void DrawTwoSidedTriangle(Vector3 a, Vector3 b, Vector3 c, Color front, Color ba
 }  // namespace
 
 Shuttle::Shuttle(const ModelResource* model, const Texture2D& softDot)
-    : m_model(model)
-    , m_exhaust(softDot, 500)
+    : m_exhaust(softDot, 500)  // listed in the same order as in Shuttle.h
     , m_engines{{Exhaust(0), kFlameRate}, {Exhaust(1), kFlameRate}, {Exhaust(2), kFlameRate}}
+    , m_model(model)
 {
     m_radius = 2.2f;  // a collision sphere around the fuselage (not the wing tips)
     m_forwardSpeed = kCruiseSpeed;

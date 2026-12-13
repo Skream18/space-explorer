@@ -20,6 +20,7 @@ LaserCannon::LaserCannon()
 
 void LaserCannon::Update(float deltaSeconds, bool trigger, Vector3 shuttlePosition)
 {
+    m_fired = false;
     m_cooldown = std::max(0.0f, m_cooldown - deltaSeconds);
     m_heat = std::max(0.0f, m_heat - kCoolingPerSecond * deltaSeconds);
     if (m_overheated && m_heat < kRestartHeat) m_overheated = false;
@@ -34,6 +35,7 @@ void LaserCannon::Update(float deltaSeconds, bool trigger, Vector3 shuttlePositi
         m_leftNext = !m_leftNext;
         bolt->Fire({shuttlePosition.x + side, shuttlePosition.y, shuttlePosition.z - 2.0f});
         m_cooldown = kSecondsBetweenShots;
+        m_fired = true;
         m_heat = std::min(1.0f, m_heat + kHeatPerShot);
         if (m_heat >= 1.0f) m_overheated = true;
     }
