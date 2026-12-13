@@ -43,7 +43,7 @@ void GameOverState::Draw() const
     const int small = h / 30;
 
     DrawCentred(m_result.shuttleLost ? "SHUTTLE LOST" : "MISSION FAILED", h / 5, h / 10, white);
-    DrawCentred(m_result.shuttleLost ? "The hull could not take any more." : "Too many protected objects were harmed.",
+    DrawCentred(m_result.shuttleLost ? "The hull could not take any more." : "All three lives were lost to satellite hits.",
                 h / 5 + h / 8, small, blue);
     DrawCentred(TextFormat("SCORE  %i", m_result.score), h / 2, small * 2, white);
     DrawCentred(TextFormat("DISTANCE  %i km", static_cast<int>(m_result.distanceKm)), h / 2 + small * 3, small, blue);

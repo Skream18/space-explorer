@@ -10,13 +10,15 @@ struct HitResult
 {
     int   score = 0;
     float damage = 0.0f;
-    int   warnings = 0;  // mission warnings for harming protected things
+    int   warnings = 0;  // lives lost for harming satellites
+    int   rescues = 0;   // astronauts picked up
 
     HitResult& operator+=(const HitResult& other)
     {
         score += other.score;
         damage += other.damage;
         warnings += other.warnings;
+        rescues += other.rescues;
         return *this;
     }
 };

@@ -29,7 +29,8 @@ class Obstacle;
 class FlightState : public GameState
 {
 public:
-    explicit FlightState(GameContext& context);
+    // 'showRules': show the three rules first (after the launch, not on restart).
+    explicit FlightState(GameContext& context, bool showRules = false);
 
     void Update(float deltaSeconds) override;
     void Draw() const override;
@@ -42,6 +43,8 @@ private:
     void Apply(const HitResult& result, const Obstacle& obstacle);
     void CheckGameOver(float deltaSeconds);
     void UpdatePauseMenu();
+    void UpdateLevel();
+    void DrawRules() const;
     void DrawPauseMenu() const;
 
     // Members are built in this order. The camera follows the shuttle, so the
@@ -62,11 +65,15 @@ private:
     float m_distance = 0.0f;      // world units travelled
     float m_scoreCarry = 0.0f;    // fractions of distance points
     float m_endTimer = 0.0f;      // counts down after the run has ended
-    int   m_warnings = 0;
+    int   m_warnings = 0;     // lives lost
+    int   m_level = 0;        // +1 every kPointsPerLevel points
+    float m_rulesTime = -1.0f;  // seconds into the rules intro; below 0 = no intro
     bool  m_over = false;
     bool  m_paused = false;
     int   m_menuChoice = 0;   // which pause-menu line is selected
     Random m_random;          // slight pitch changes for repeated sounds
 
-    static constexpr int kMaxWarnings = 3;
+    static constexpr int kMaxWarnings = 3;  // lives
+    static constexpr int kPointsPerLevel = 1500;
+    static constexpr float kSecondsPerRule = 3.2f;
 };

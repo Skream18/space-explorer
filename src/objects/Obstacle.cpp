@@ -48,16 +48,21 @@ bool Obstacle::ConsumePassed(float shuttleZ)
     return true;
 }
 
-void Obstacle::Draw() const
+Matrix Obstacle::WorldMatrix() const
 {
     const Matrix spin = MatrixRotate(m_spinAxis, m_angle * DEG2RAD);
-    const Matrix world = MatrixMultiply(spin, MatrixTranslate(m_position.x, m_position.y, m_position.z));
+    return MatrixMultiply(spin, MatrixTranslate(m_position.x, m_position.y, m_position.z));
+}
+
+void Obstacle::Draw() const
+{
+    const Matrix world = WorldMatrix();
 
     if (m_model != nullptr)
     {
         Model view = m_model->Get();  // cheap copy; see Shuttle::DrawModel
         view.transform = MatrixMultiply(m_fit, world);
-        DrawModel(view, {0.0f, 0.0f, 0.0f}, 1.0f, WHITE);
+        DrawModel(view, {0.0f, 0.0f, 0.0f}, 1.0f, Tint());
     }
     else
     {

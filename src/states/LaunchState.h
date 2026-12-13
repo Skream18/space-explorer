@@ -19,6 +19,7 @@
 #include "objects/Shuttle.h"
 #include "objects/StackPart.h"
 #include "objects/Sun.h"
+#include "world/LaunchScenery.h"
 #include "world/LaunchSequence.h"
 #include "world/StarField.h"
 
@@ -36,6 +37,7 @@ public:
 
 private:
     void PlaySounds(int countdownBefore);
+    void Step(float deltaSeconds);  // one tick of the cinematic
     void UpdateStack(float deltaSeconds);
     void HandleSeparations();
     void UpdateEffects(float deltaSeconds);
@@ -55,6 +57,7 @@ private:
     Booster*      m_boosters[2] = {nullptr, nullptr};
 
     LaunchTower     m_tower;
+    LaunchScenery   m_scenery;
     CinematicCamera m_camera;
     StarField       m_stars;
     Sun             m_sun;
@@ -66,4 +69,5 @@ private:
 
     float m_flash = 0.0f;  // white flash at booster separation
     bool  m_leaving = false;
+    bool  m_fastForward = false;  // SHIFT held: the cinematic runs 4x faster
 };

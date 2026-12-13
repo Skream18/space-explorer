@@ -75,7 +75,7 @@ void LaunchState::GoToFlight()
 {
     if (m_leaving) return;
     m_leaving = true;
-    Manager().ChangeState(std::make_unique<FlightState>(Context()));
+    Manager().ChangeState(std::make_unique<FlightState>(Context(), true));
 }
 
 void LaunchState::Update(float deltaSeconds)
@@ -85,6 +85,15 @@ void LaunchState::Update(float deltaSeconds)
         GoToFlight();
     }
 
+    // Holding SHIFT fast-forwards: the same story, told four times faster. We
+    // run four normal-sized steps (not one big one) so nothing jumps or skips.
+    m_fastForward = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+    const int steps = m_fastForward ? 4 : 1;
+    for (int i = 0; i < steps && !m_leaving; ++i) Step(deltaSeconds);
+}
+
+void LaunchState::Step(float deltaSeconds)
+{
     const int countdownBefore = m_sequence.Countdown();
     m_sequence.Update(deltaSeconds);
     PlaySounds(countdownBefore);
@@ -271,6 +280,7 @@ void LaunchState::Draw() const
     for (const auto& part : m_parts) part->Draw();  // polymorphic calls
     m_shuttle.Draw();
     m_fx.Draw();
+    if (m_sequence.Altitude() < 1500.0f) m_scenery.DrawClouds(view, Assets().SoftDot());
     EndMode3D();
 
     DrawOverlay();
@@ -281,6 +291,7 @@ void LaunchState::DrawGround() const
     DrawCylinder({0.0f, -0.06f, 0.0f}, 600.0f, 600.0f, 0.05f, 64, Color{86, 104, 70, 255});  // land
     DrawCube({0.0f, -0.5f, 0.0f}, 26.0f, 1.0f, 26.0f, Color{150, 148, 142, 255});           // concrete pad
     DrawCube({0.0f, -0.48f, 0.0f}, 5.0f, 1.02f, 26.2f, Color{60, 58, 56, 255});               // flame trench
+    m_scenery.DrawGround();
 }
 
 void LaunchState::DrawOverlay() const
@@ -314,4 +325,7 @@ void LaunchState::DrawOverlay() const
 
     const char* skip = "ENTER to skip";
     DrawText(skip, width - MeasureText(skip, text) - left, height - text * 2, text, Fade(kBlue, 0.8f));
+    const char* fast = m_fastForward ? ">> FAST FORWARD x4" : "Hold SHIFT to fast-forward";
+    DrawText(fast, width - MeasureText(fast, text) - left, height - text * 7 / 2, text,
+             m_fastForward ? kWhite : Fade(kBlue, 0.8f));
 }

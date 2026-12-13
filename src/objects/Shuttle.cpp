@@ -140,7 +140,7 @@ void Shuttle::UpdateBoost(float deltaSeconds)
         m_boost = std::min(1.0f, m_boost + kBoostRecharge * deltaSeconds);
     }
 
-    const float targetSpeed = m_boosting ? kBoostSpeed : kCruiseSpeed;
+    const float targetSpeed = (m_boosting ? kBoostSpeed : kCruiseSpeed) * m_speedScale;
     m_forwardSpeed = MathUtils::Damp(m_forwardSpeed, targetSpeed, kSpeedSharpness, deltaSeconds);
 }
 

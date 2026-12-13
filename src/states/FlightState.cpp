@@ -1,10 +1,13 @@
 #include "states/FlightState.h"
 
+#include <algorithm>
+#include <cmath>
 #include <memory>  // std::make_unique
 
 #include "core/AssetManager.h"
 #include "core/GameStateManager.h"
 #include "fx/Effects.h"
+#include "objects/Astronaut.h"
 #include "objects/ProtectedObject.h"
 #include "raylib.h"
 #include "raymath.h"
@@ -36,7 +39,7 @@ float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
 }
 }  // namespace
 
-FlightState::FlightState(GameContext& context)
+FlightState::FlightState(GameContext& context, bool showRules)
     : GameState(context)
     , m_shuttle(Assets().GetModel("assets/models/shuttle.glb"), Assets().SoftDot())  // nullptr -> fallback
     , m_camera(m_shuttle)
@@ -46,6 +49,11 @@ FlightState::FlightState(GameContext& context)
     , m_particles(Assets().SoftDot(), 1500)
     , m_damageSmoke({0.0f, 0.0f, 0.0f}, 30.0f)
 {
+    if (showRules)
+    {
+        m_rulesTime = 0.0f;
+        m_field.SetSpawning(false);  // nothing flies at you while you read
+    }
 }
 
 ShuttleControls FlightState::ReadControls() const
@@ -100,6 +108,19 @@ void FlightState::Update(float deltaSeconds)
         m_damageSmoke.Update(deltaSeconds, m_particles, {0.0f, 1.5f, -8.0f}, smoke);
     }
     m_hud.Update(deltaSeconds);
+    m_field.SetViewPosition(m_camera.View().position);
+
+    // The rules intro: three rules, one after another. ENTER skips them.
+    if (m_rulesTime >= 0.0f)
+    {
+        m_rulesTime += deltaSeconds;
+        if (m_rulesTime > 3.0f * kSecondsPerRule || IsKeyPressed(KEY_ENTER))
+        {
+            m_rulesTime = -1.0f;
+            m_field.SetSpawning(true);
+            m_hud.ShowMessage("GOOD LUCK!", kWhite);
+        }
+    }
     m_planetField.Update(deltaSeconds, m_shuttle.ForwardSpeed());
     m_skySun.Update(deltaSeconds);
 
@@ -115,6 +136,7 @@ void FlightState::Update(float deltaSeconds)
 
         CheckLaserHits();
         CheckShuttleHits();
+        UpdateLevel();
     }
 
     CheckGameOver(deltaSeconds);
@@ -151,11 +173,16 @@ void FlightState::CheckShuttleHits()
     m_field.Obstacles().ForEachActive([&](Obstacle& obstacle) {
         const float reach = m_shuttle.Radius() + obstacle.Radius() * 0.85f;
 
-        if (DistanceToSegment(ship, obstacle.PreviousPosition(), obstacle.Position()) < reach)
+        // Pickups are easier to grab: a little extra reach.
+        const float grab = obstacle.IsPickup() ? reach + 1.5f : reach;
+        if (DistanceToSegment(ship, obstacle.PreviousPosition(), obstacle.Position()) < grab)
         {
-            if (m_shuttle.IsInvulnerable()) return;
-            const HitResult result = obstacle.OnCollision();
-            Effects::Break(m_particles, obstacle.Position(), obstacle.DebrisColor(), obstacle.Radius());
+            // Just after a hit the shuttle is protected, but it can still pick up.
+            if (m_shuttle.IsInvulnerable() && !obstacle.IsPickup()) return;
+            const Vector3 where = obstacle.Position();
+            const HitResult result = obstacle.OnCollision();  // polymorphic: hurts or rewards
+            if (obstacle.IsPickup()) Effects::Sparks(m_particles, where);
+            else Effects::Break(m_particles, where, obstacle.DebrisColor(), obstacle.Radius());
             Apply(result, obstacle);
         }
         else if (obstacle.ConsumePassed(ship.z) && !obstacle.IsProtected())
@@ -184,12 +211,18 @@ void FlightState::Apply(const HitResult& result, const Obstacle& obstacle)
         Audio().Play(AudioManager::Effect::Hit, 0.9f, 0.7f);
     }
 
+    if (result.rescues > 0)
+    {
+        m_hud.ShowMessage(TextFormat("ASTRONAUT RESCUED  +%i", Astronaut::kRescueBonus), Color{150, 230, 170, 255});
+        Audio().Play(AudioManager::Effect::Beep, 0.6f, 1.6f);
+    }
+
     if (result.warnings > 0)
     {
         m_warnings += result.warnings;
         const auto* protectedObject = dynamic_cast<const ProtectedObject*>(&obstacle);
         const char* what = protectedObject != nullptr ? protectedObject->Label() : "OBJECT";
-        m_hud.ShowMessage(TextFormat("MISSION WARNING: %s LOST", what), kAmber);
+        m_hud.ShowMessage(TextFormat("%s LOST  -  1 LIFE GONE", what), kAmber);
         Audio().Play(AudioManager::Effect::Warning, 0.6f);
     }
 }
@@ -239,8 +272,9 @@ void FlightState::Draw() const
     m_particles.Draw();
     EndMode3D();
 
-    m_hud.Draw(m_shuttle, m_field, m_camera.View(), m_score.Score(), m_distance / kUnitsPerKm,
-               m_warnings, kMaxWarnings);
+    m_hud.Draw(m_shuttle, m_camera.View(), m_score.Score(), m_distance / kUnitsPerKm,
+               kMaxWarnings - m_warnings, kMaxWarnings, m_level);
+    if (m_rulesTime >= 0.0f) DrawRules();
 
     if (m_paused) DrawPauseMenu();
 }
@@ -260,7 +294,7 @@ void FlightState::UpdatePauseMenu()
     switch (m_menuChoice)
     {
     case 0: m_paused = false; break;
-    case 1: Manager().ChangeState(std::make_unique<FlightState>(Context())); break;
+    case 1: Manager().ChangeState(std::make_unique<FlightState>(Context(), false)); break;
     default: Manager().ChangeState(std::make_unique<TitleState>(Context())); break;
     }
 }
@@ -288,4 +322,48 @@ void FlightState::DrawPauseMenu() const
         DrawText(kMenuItems[i], x + size * 2, itemY, size, chosen ? kWhite : blue);
     }
     DrawText("UP / DOWN to choose, ENTER to select, P to resume", x, y + boxHeight + size / 2, size / 2, blue);
+}
+
+void FlightState::UpdateLevel()
+{
+    // Every 1500 points: next level. The level never goes down, even if the
+    // score drops after a satellite is shot.
+    const int reached = m_score.Score() / kPointsPerLevel;
+    if (reached <= m_level) return;
+
+    m_level = reached;
+    const float faster = std::pow(1.1f, static_cast<float>(m_level));  // +10% per level
+    m_shuttle.SetSpeedScale(faster);
+    m_field.SetLevel(m_level);
+    m_hud.ShowMessage(TextFormat("LEVEL %i  -  FASTER, MORE ASTEROIDS", m_level + 1), kWhite);
+    Audio().Play(AudioManager::Effect::Beep, 0.6f, 1.25f);
+}
+
+void FlightState::DrawRules() const
+{
+    struct Rule { const char* title; const char* detail; };
+    static const Rule kRules[] = {
+        {"DESTROY OR AVOID THE ASTEROIDS", "Small: 1 hit    Medium: 3 hits    Large: 5 hits"},
+        {"FLY THROUGH ASTRONAUTS TO RESCUE THEM", "+300 points for each one"},
+        {"DON'T HIT OR SHOOT SATELLITES", "Each one costs a life - you have 3"},
+    };
+
+    const int index = std::min(2, static_cast<int>(m_rulesTime / kSecondsPerRule));
+    const float within = m_rulesTime - static_cast<float>(index) * kSecondsPerRule;
+    // Fade each rule in and out.
+    const float alpha = std::min({1.0f, within / 0.4f, (kSecondsPerRule - within) / 0.4f});
+
+    const int width = GetScreenWidth();
+    const int height = GetScreenHeight();
+    const int big = height / 18;
+    const int small = height / 34;
+    const Color blue = {150, 190, 225, 255};
+    const auto centred = [width](const char* text, int y, int size, Color color) {
+        DrawText(text, (width - MeasureText(text, size)) / 2, y, size, color);
+    };
+
+    centred(TextFormat("RULE %i OF 3", index + 1), height / 4, small, Fade(blue, alpha));
+    centred(kRules[index].title, height / 4 + small * 2, big, Fade(kWhite, alpha));
+    centred(kRules[index].detail, height / 4 + small * 2 + big * 3 / 2, small, Fade(blue, alpha));
+    centred("ENTER to skip", height / 4 + small * 6 + big, small * 3 / 4, Fade(blue, 0.7f));
 }

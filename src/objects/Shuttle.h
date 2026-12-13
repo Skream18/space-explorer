@@ -60,6 +60,9 @@ public:
 
     void TakeDamage(float amount);
 
+    // 1 = normal; 1.1 = 10% faster (each new level).
+    void SetSpeedScale(float scale) { m_speedScale = scale; }
+
     // --- Used by the launch cinematic, which flies the shuttle from a script ---
     // Scripted: Update() only animates the engines; position and turn are set
     // from outside, and the play-area limits do not apply.
@@ -78,8 +81,9 @@ public:
     const LaserCannon& Cannon() const { return m_cannon; }
 
     // The play area: the shuttle's centre stays within +/- these values.
-    static constexpr float kAreaHalfWidth  = 14.0f;
-    static constexpr float kAreaHalfHeight = 8.0f;
+    // Wide and short, like the screen, so the shuttle can reach every part of it.
+    static constexpr float kAreaHalfWidth  = 22.0f;
+    static constexpr float kAreaHalfHeight = 12.0f;
     static constexpr float kMaxHealth = 100.0f;
     static constexpr float kLength = 8.0f;  // nose to tail, in world units
 
@@ -112,4 +116,5 @@ private:
     Matrix m_orientation = MatrixIdentity();  // extra turn, e.g. pointing up on the pad
     bool  m_scripted     = false;
     bool  m_enginesOn    = true;
+    float m_speedScale   = 1.0f;
 };

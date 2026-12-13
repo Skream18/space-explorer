@@ -28,6 +28,9 @@ public:
 
     Vector3 PreviousPosition() const { return m_previous; }
 
+    // The camera position, so details can be drawn on the side facing us.
+    void SetViewPosition(Vector3 view) { m_view = view; }
+
     // Returns true the first time it is asked after passing the shuttle.
     bool ConsumePassed(float shuttleZ);
 
@@ -36,12 +39,23 @@ public:
     virtual HitResult OnCollision() = 0;  // flown into
     virtual Color DebrisColor() const = 0;
 
+    // Pickups are collected by flying through them (astronauts).
+    virtual bool IsPickup() const { return false; }
+
 protected:
     // Uses a 3D model, resized to fit the collision sphere. nullptr is allowed.
     void SetModel(const ModelResource* model);
 
     // Fallback look, drawn around (0,0,0) when there is no model.
     virtual void DrawShape() const = 0;
+
+    // Colour multiplied over the model (asteroids darken as they are damaged).
+    virtual Color Tint() const { return WHITE; }
+
+    // The obstacle's own space -> world (its tumble and position).
+    Matrix WorldMatrix() const;
+
+    Vector3 m_view{};
 
 private:
     const ModelResource* m_model = nullptr;  // non-owning

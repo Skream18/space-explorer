@@ -1,5 +1,14 @@
 #include "objects/Astronaut.h"
 
+HitResult Astronaut::OnCollision()
+{
+    m_active = false;  // picked up
+    HitResult result;
+    result.score = kRescueBonus;
+    result.rescues = 1;
+    return result;
+}
+
 void Astronaut::DrawShape() const
 {
     const Color suit = {232, 232, 228, 255};

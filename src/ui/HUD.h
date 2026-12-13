@@ -9,7 +9,6 @@
 #include "raylib.h"
 
 class Shuttle;
-class ObstacleField;
 
 class HUD
 {
@@ -18,12 +17,11 @@ public:
     void Flash() { m_flash = 1.0f; }  // red screen flash when damaged
     void Update(float deltaSeconds);
 
-    void Draw(const Shuttle& shuttle, const ObstacleField& field, const Camera3D& camera,
-              int score, float distanceKm, int warnings, int maxWarnings) const;
+    void Draw(const Shuttle& shuttle, const Camera3D& camera, int score, float distanceKm, int lives,
+              int maxLives, int level) const;
 
 private:
-    void DrawAimAndBrackets(const Shuttle& shuttle, const ObstacleField& field,
-                            const Camera3D& camera) const;
+    void DrawAim(const Shuttle& shuttle, const Camera3D& camera) const;
 
     std::string m_message;
     Color m_messageColor{};

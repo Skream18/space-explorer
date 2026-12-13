@@ -10,13 +10,18 @@ best score. All sound is generated in code.
 
 ## How to play
 
+After the launch, three rules appear one after another (ENTER skips them):
+
 | Object | Fly into it | Shoot it |
 |---|---|---|
-| Asteroid | hull damage | destroyed, points (small 1 hit, medium 2, large 3) |
-| Satellite, CubeSat, astronaut (blue brackets) | hull damage and a mission warning | -500 points and a mission warning |
+| Asteroid | hull damage | small: 1 hit, medium: 3 hits, large: 5 hits. Glowing cracks open as it weakens |
+| Astronaut | **rescued: +300 points** | lose a life, -500 points |
+| Satellite, CubeSat | hull damage and lose a life | lose a life, -500 points |
 
-The run ends when the hull reaches zero or you collect **3 mission warnings**.
-You score 1 point per km, plus 25 for a near miss with a rock.
+You have **3 lives** (lost by harming satellites) and a hull that rocks damage. The run ends when
+either runs out. You score 1 point per km, points for each rock destroyed, and 25 for a near miss.
+
+**Levels:** every 1500 points the game gets 10% faster and asteroids arrive more often.
 
 ## Build and run (Windows)
 
@@ -64,10 +69,11 @@ adding a model or texture.
 
 | Key | Action |
 |---|---|
-| ENTER | Start (title screen) / skip the launch cinematic |
+| ENTER | Start (title screen) / skip the launch cinematic / skip the rules |
+| Left Shift (hold, launch) | Fast-forward the launch cinematic (4x) |
 | W / S or Up / Down | Climb / dive |
 | A / D or Left / Right | Move left / right (the shuttle banks into the turn) |
-| Left Shift (hold) | Boost: faster, bigger flames, drains the boost meter |
+| Left Shift (hold, flight) | Boost: faster, bigger flames, drains the boost meter |
 | SPACE (hold) | Fire the laser (it overheats if held too long) |
 | P or ESC (in flight) | Pause menu: resume, restart or quit to the title |
 | M | Mute or unmute all sound |
@@ -93,7 +99,8 @@ src/ui/                HUD
 src/systems/           ScoreManager, AudioManager
 src/camera/            CameraController (interface), ChaseCamera, CinematicCamera
 src/world/             ObstacleField, RockMeshFactory, StarField, SpaceDust, PlanetField,
-                       PlanetLibrary, PlanetTextureFactory, PlanetMeshFactory, LaunchSequence
+                       PlanetLibrary, PlanetTextureFactory, PlanetMeshFactory, LaunchSequence,
+                       LaunchScenery
 src/util/              small helpers: Random, MathUtils, ObjectPool<T>, ModelFit, Lighting
 ```
 
@@ -117,7 +124,8 @@ This section grows with each milestone.
 | **Deleted copy operations** | Prevents copying things that must be unique | `Window`, `GameState`, `ModelResource`, `AssetManager` |
 | **Separation of concerns** | Each class has one job | `FlightState` reads the keyboard into `ShuttleControls`; `Shuttle` only applies them |
 | **Multi-level inheritance** | A family tree of classes | `GameObject` -> `Obstacle` -> `ProtectedObject` -> `Satellite` / `CubeSat` / `Astronaut` |
-| **Runtime polymorphism** | The same call does different things | `OnShot()` and `OnCollision()` on an `Obstacle&`: rocks score points, protected objects give warnings |
+| **Runtime polymorphism** | The same call does different things | `OnCollision()` on an `Obstacle&`: a rock damages the hull, a satellite costs a life, an astronaut (`Astronaut::OnCollision` override) gives bonus points |
+| **Calling the base version** | A derived class adds to the base behaviour | `Asteroid::Draw()` calls `Obstacle::Draw()`, then draws its cracks |
 | **Templates** | One class that works for many types | `ObjectPool<T>` holds obstacles and laser bolts |
 | **Object pooling** | Reuse objects instead of creating them | `ObstacleField`, `LaserCannon`, `ParticleSystem` |
 | **Operator overloading** | Custom meaning for an operator | `HitResult::operator+=` |

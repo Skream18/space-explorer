@@ -1,6 +1,7 @@
 #include "world/ObstacleField.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "core/AssetManager.h"
 #include "objects/Asteroid.h"
@@ -13,9 +14,10 @@
 namespace
 {
 constexpr float kSpawnZ = -320.0f;
-constexpr float kStartInterval = 0.85f;  // seconds between spawns at the start
-constexpr float kEndInterval = 0.28f;    // ...and at full difficulty
-constexpr float kRampSeconds = 150.0f;
+constexpr float kStartInterval = 0.75f;  // seconds between spawns at level 0
+constexpr float kMinInterval = 0.18f;
+constexpr float kLevelFactor = 1.1f;     // each level: 10% more often
+const Color kRockColor = {205, 188, 165, 255};  // light, warm rock: stands out against space
 }
 
 ObstacleField::ObstacleField(AssetManager& assets)
@@ -26,12 +28,19 @@ ObstacleField::ObstacleField(AssetManager& assets)
         auto rock = std::make_unique<ModelResource>(RockMeshFactory::Build(seed * 77));
         assets.ApplyLighting(*rock);
         Model view = rock->Get();
-        view.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = {150, 134, 118, 255};
+        view.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = kRockColor;
         m_rocks.push_back(std::move(rock));
     }
 
-    // 36 asteroids: mixed sizes, some using NASA's Bennu model.
-    for (int i = 0; i < 36; ++i)
+    if (bennu != nullptr)
+    {
+        // 'Model' holds pointers, so changing a copy's material changes the real one.
+        Model view = bennu->Get();
+        for (int m = 0; m < view.materialCount; ++m) view.materials[m].maps[MATERIAL_MAP_DIFFUSE].color = kRockColor;
+    }
+
+    // 60 asteroids: mixed sizes, some using NASA's Bennu model.
+    for (int i = 0; i < 60; ++i)
     {
         const auto size = static_cast<Asteroid::Size>(1 + i % 3);
         const ModelResource* model = (i % 5 == 0 && bennu != nullptr)
@@ -56,13 +65,12 @@ ObstacleField::ObstacleField(AssetManager& assets)
 
 void ObstacleField::Update(float deltaSeconds, float forwardSpeed, Vector3 shuttlePosition)
 {
-    m_elapsed += deltaSeconds;
     m_spawnTimer -= deltaSeconds;
-    if (m_spawnTimer <= 0.0f)
+    if (m_spawning && m_spawnTimer <= 0.0f)
     {
         Spawn(shuttlePosition);
-        const float ramp = std::min(1.0f, m_elapsed / kRampSeconds);
-        m_spawnTimer = kStartInterval + (kEndInterval - kStartInterval) * ramp;
+        const float faster = std::pow(kLevelFactor, static_cast<float>(m_level));
+        m_spawnTimer = std::max(kMinInterval, kStartInterval / faster);
     }
 
     m_pool.ForEachActive([&](Obstacle& obstacle) {
@@ -89,10 +97,15 @@ void ObstacleField::Spawn(Vector3 shuttlePosition)
     // dynamic_cast asks "is this Obstacle really an Asteroid?"
     if (auto* asteroid = dynamic_cast<Asteroid*>(obstacle)) asteroid->Repair();
 
-    const float difficulty = std::min(1.0f, m_elapsed / kRampSeconds);
+    const float extra = 4.0f * static_cast<float>(m_level);  // later levels: rocks rush in faster
     const Vector3 axis = {m_random.Range(-1.0f, 1.0f), m_random.Range(-1.0f, 1.0f), 0.5f};
-    obstacle->Spawn(position, m_random.Range(0.0f, 15.0f) + 30.0f * difficulty, axis,
+    obstacle->Spawn(position, m_random.Range(0.0f, 15.0f) + extra, axis,
                     m_random.Range(15.0f, 70.0f));
+}
+
+void ObstacleField::SetViewPosition(Vector3 view)
+{
+    m_pool.ForEachActive([view](Obstacle& obstacle) { obstacle.SetViewPosition(view); });
 }
 
 void ObstacleField::Draw() const
