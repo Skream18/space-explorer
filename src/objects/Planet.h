@@ -20,6 +20,9 @@ public:
     void Approach(float distance) { m_position.z += distance; }
     // The camera position is needed to draw the atmosphere correctly.
     void SetViewPosition(Vector3 view) { m_view = view; }
+    // The halo only looks right from outside the atmosphere.
+    void SetShowHalo(bool show) { m_showHalo = show; }
+    void SetShowClouds(bool show) { m_showClouds = show; }
 
 private:
     Matrix Transform(float scale, float spinDegrees) const;
@@ -29,4 +32,6 @@ private:
     float m_spin = 0.0f;
     float m_cloudSpin = 0.0f;
     Vector3 m_view{};
+    bool m_showHalo = true;
+    bool m_showClouds = true;
 };

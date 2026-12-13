@@ -26,6 +26,7 @@
 #include "objects/GameObject.h"
 #include "weapons/LaserCannon.h"
 #include "raylib.h"
+#include "raymath.h"
 
 class ModelResource;
 
@@ -59,6 +60,17 @@ public:
 
     void TakeDamage(float amount);
 
+    // --- Used by the launch cinematic, which flies the shuttle from a script ---
+    // Scripted: Update() only animates the engines; position and turn are set
+    // from outside, and the play-area limits do not apply.
+    void SetScripted(bool scripted) { m_scripted = scripted; }
+    void SetOrientation(const Matrix& orientation) { m_orientation = orientation; }
+    void SetEnginesOn(bool on) { m_enginesOn = on; }
+
+    // Turn and position together: the shuttle's own space -> the world.
+    // Parts attached to the shuttle (tank, boosters) use it too.
+    Matrix WorldTransform() const;
+
     // Brief protection after a hit, so one rock cannot hit twice.
     bool IsInvulnerable() const { return m_invulnerable > 0.0f; }
 
@@ -72,9 +84,6 @@ public:
     static constexpr float kLength = 8.0f;  // nose to tail, in world units
 
 private:
-    // Rotation of the shuttle (pitch and roll) combined with its position.
-    Matrix WorldTransform() const;
-
     void UpdateSteering(float deltaSeconds);
     void UpdateBoost(float deltaSeconds);
     void UpdateExhaust(float deltaSeconds);
@@ -100,4 +109,7 @@ private:
     float m_boost        = 1.0f;
     bool  m_boosting     = false;
     float m_health       = kMaxHealth;
+    Matrix m_orientation = MatrixIdentity();  // extra turn, e.g. pointing up on the pad
+    bool  m_scripted     = false;
+    bool  m_enginesOn    = true;
 };

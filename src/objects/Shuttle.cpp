@@ -99,6 +99,12 @@ Shuttle::Shuttle(const ModelResource* model, const Texture2D& softDot)
 
 void Shuttle::Update(float deltaSeconds)
 {
+    if (m_scripted)
+    {
+        UpdateExhaust(deltaSeconds);
+        return;
+    }
+
     UpdateBoost(deltaSeconds);
     UpdateSteering(deltaSeconds);
     UpdateExhaust(deltaSeconds);
@@ -113,7 +119,7 @@ void Shuttle::UpdateExhaust(float deltaSeconds)
 
     // Boosting throws the particles out faster, so the flame stretches.
     const float speed = m_boosting ? 22.0f : 11.0f;
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 3 && m_enginesOn; ++i)
     {
         m_engines[i].Update(deltaSeconds, m_exhaust, {0.0f, 0.0f, speed}, kFlame);
         m_exhaust.Emit(Exhaust(i), {0.0f, 0.0f, speed * 0.7f}, kCore);
@@ -180,7 +186,9 @@ Matrix Shuttle::WorldTransform() const
 {
     const Matrix rotation = MatrixRotateXYZ({m_pitchDegrees * MathUtils::kDegToRad, 0.0f,
                                              m_rollDegrees * MathUtils::kDegToRad});
-    return MatrixMultiply(rotation, MatrixTranslate(m_position.x, m_position.y, m_position.z));
+    // Order: steering tilt, then the scripted orientation, then move into place.
+    return MatrixMultiply(MatrixMultiply(rotation, m_orientation),
+                          MatrixTranslate(m_position.x, m_position.y, m_position.z));
 }
 
 void Shuttle::Draw() const

@@ -15,6 +15,11 @@ void main()
     float diffuse = max(dot(normalize(fragNormal), sunDirection), 0.0);
     float light = 0.38 + 0.75 * diffuse;                  // ambient + direct
 
-    vec4 base = texture(texture0, fragTexCoord) * colDiffuse * fragColor;
-    finalColor = vec4(base.rgb * light, base.a);
+    // Our models are all marked "opaque", so a texture's transparency means
+    // "how much of the picture covers the base colour" (like a sticker). For
+    // ordinary textures that is 100%, so nothing changes; NASA's booster uses
+    // it to put its markings on a white body.
+    vec4 picture = texture(texture0, fragTexCoord);
+    vec3 base = mix(colDiffuse.rgb, picture.rgb * colDiffuse.rgb, picture.a) * fragColor.rgb;
+    finalColor = vec4(base * light, 1.0);
 }

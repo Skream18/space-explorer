@@ -20,7 +20,8 @@ public:
 
     // Draw FIRST, before anything else in the 3D scene: stars never hide
     // anything, they are only the background.
-    void Draw(const Camera3D& camera) const;
+    // 'brightness' 0..1 fades the stars, e.g. while the sky is still blue.
+    void Draw(const Camera3D& camera, float brightness = 1.0f) const;
 
 private:
     struct Star

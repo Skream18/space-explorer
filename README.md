@@ -4,8 +4,9 @@ A 3D space shuttle game written in **C++17** with the **raylib** library (no gam
 Launch the shuttle from Earth, then fly through space: shoot the asteroids, but protect the
 satellites, CubeSats and astronauts drifting in your path.
 
-> **Status: milestone 5 of 7.** Playable, with planets and particle effects. The launch
-> cinematic and sound are still to come.
+> **Status: milestone 6 of 7.** Title screen, a 40-second launch cinematic (countdown,
+> liftoff, booster and tank separation, orbit; ENTER skips it), then the game. Sound and final
+> polish are still to come.
 
 ## How to play
 
@@ -54,7 +55,7 @@ adding a model or texture.
 
 | Key | Action |
 |---|---|
-| ENTER | Start (title screen) |
+| ENTER | Start (title screen) / skip the launch cinematic |
 | W / S or Up / Down | Climb / dive |
 | A / D or Left / Right | Move left / right (the shuttle banks into the turn) |
 | Left Shift (hold) | Boost: faster, bigger flames, drains the boost meter |
@@ -72,17 +73,18 @@ assets/                models, textures, sounds, shaders (copied next to the .ex
 src/main.cpp           program entry point: creates a Game and runs it
 src/core/              Game, Window, GameState, GameStateManager, GameContext,
                        AssetManager, ModelResource, TextureResource
-src/states/            one class per screen: TitleState, FlightState, GameOverState
+src/states/            one class per screen: TitleState, LaunchState, FlightState, GameOverState
 src/objects/           GameObject (base), Shuttle, Obstacle, Asteroid, ProtectedObject,
-                       Satellite, CubeSat, Astronaut, LaserBolt, HitResult, Planet, Sun
+                       Satellite, CubeSat, Astronaut, LaserBolt, HitResult, Planet, Sun,
+                       StackPart, ExternalTank, Booster, LaunchTower
 src/weapons/           LaserCannon
 src/fx/                ParticleSystem, ParticleEmitter, Effects
 src/ui/                HUD
 src/systems/           ScoreManager
-src/camera/            CameraController (interface), ChaseCamera
+src/camera/            CameraController (interface), ChaseCamera, CinematicCamera
 src/world/             ObstacleField, RockMeshFactory, StarField, SpaceDust, PlanetField,
-                       PlanetLibrary, PlanetTextureFactory, PlanetMeshFactory
-src/util/              small helpers: Random, MathUtils, ObjectPool<T>
+                       PlanetLibrary, PlanetTextureFactory, PlanetMeshFactory, LaunchSequence
+src/util/              small helpers: Random, MathUtils, ObjectPool<T>, ModelFit, Lighting
 ```
 
 ## OOP concepts used and where
@@ -94,7 +96,7 @@ This section grows with each milestone.
 | **Classes and objects** | Data and the functions that work on it, kept together | Every file; `main()` only creates a `Game` |
 | **Encapsulation** | Data is `private`; other code uses public functions | `GameStateManager` hides its fade logic; `Random` hides `<random>` |
 | **Abstraction** | A base class says *what* can be done, not *how* | `GameState`, `GameObject` (`src/objects/GameObject.h`) have pure virtual `Update()` and `Draw()` |
-| **Interface** | An abstract class with only pure virtual functions | `CameraController` (`src/camera/CameraController.h`), implemented by `ChaseCamera` |
+| **Interface** | An abstract class with only pure virtual functions | `CameraController` (`src/camera/CameraController.h`), implemented by `ChaseCamera` and `CinematicCamera` |
 | **Inheritance** | A class built on top of another | `TitleState`, `FlightState` from `GameState`; `Shuttle` from `GameObject`; `ChaseCamera` from `CameraController` |
 | **Polymorphism** | One call, different behaviour depending on the real object | `GameStateManager` calls `m_current->Update()` without knowing which screen it is; `Shuttle::Update/Draw` are `override`s |
 | **Composition** | An object made of other objects | `Game` owns `Window`, `AssetManager`, `GameStateManager`; `FlightState` owns a `Shuttle`, `ChaseCamera`, `StarField`, `SpaceDust` |
@@ -110,6 +112,8 @@ This section grows with each milestone.
 | **Object pooling** | Reuse objects instead of creating them | `ObstacleField`, `LaserCannon`, `ParticleSystem` |
 | **Operator overloading** | Custom meaning for an operator | `HitResult::operator+=` |
 | **Reuse through composition** | One class used in several places | `ParticleSystem` + `ParticleEmitter` make the engine flames (`Shuttle`), smoke and explosions (`FlightState`) |
+| **Polymorphic containers** | Different classes in one list, used through their base | `LaunchState` keeps the tank and boosters in a `std::vector<std::unique_ptr<StackPart>>` and updates/draws them in one loop |
+| **Separating data from presentation** | Logic and drawing in different classes | `LaunchSequence` is the timeline (what happens when); `LaunchState` only shows it |
 | **STL containers** | Standard library collections | `std::vector` (stars, dust), `std::unordered_map` (asset cache) |
 | **Design pattern: State** | Each screen is an object; the manager switches between them | `src/core/` + `src/states/` |
 
@@ -122,6 +126,8 @@ This section grows with each milestone.
 | `models/hubble.glb`, `tdrs.glb` | Satellites | Box with solar panels |
 | `models/cubesat1.glb`, `cubesat2.glb` | CubeSats | Small cube |
 | `models/astronaut.glb` | Astronaut | Simple figure |
+| `models/tank.glb` | External tank (launch) | Orange cylinder |
+| `models/booster.glb` | Solid rocket boosters (launch) | White cylinders |
 | `shaders/lit.vs`, `lit.fs` | Sunlight on models | Models are drawn unlit |
 | `shaders/planet.vs`, `planet.fs`, `clouds.fs`, `atmosphere.fs` | Planet lighting, clouds, halo | Plain drawing, no halo |
 | `textures/earth_day.jpg`, `earth_clouds.png`, `mars.jpg`, `jupiter.jpg`, `saturn.jpg`, `saturn_ring.png`, `moon.jpg`, `sun.jpg` | Planet surfaces (optional, none included) | Painted in code with noise |
@@ -139,7 +145,8 @@ All are from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources/tree/
 The originals use compression or texture formats raylib cannot read, so each was converted once to
 a plain `.glb` with PNG textures (using [glTF-Transform](https://gltf-transform.dev/)). The shuttle
 is "Space Shuttle (D)" with its two cargo bay door files merged in (their texture images were not
-published, so the doors are plain white). It has no engine bells, so the game draws them.
+published, so the doors are plain white). It has no engine bells, so the game draws them. The tank and boosters are "External tank" and
+"Solid Rocket Booster" from the "Space Shuttle Parts" folder. The launch pad and tower are built in code.
 
 ## Credits
 

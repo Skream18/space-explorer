@@ -45,7 +45,7 @@ void Planet::Draw() const
     m_library.SurfaceShader().Set(m_view, visual.rim, visual.shine);
     DrawShared(*visual.surface, Transform(m_radius, m_spin));
 
-    if (visual.clouds != nullptr)
+    if (visual.clouds != nullptr && m_showClouds)
     {
         // See-through parts must not write depth, or they would hide the halo.
         rlDrawRenderBatchActive();
@@ -54,7 +54,7 @@ void Planet::Draw() const
         rlEnableDepthMask();
     }
 
-    if (visual.halo && m_library.HaloShader().IsValid())
+    if (visual.halo && m_showHalo && m_library.HaloShader().IsValid())
     {
         m_library.HaloShader().Set(m_view, visual.rim, 0.0f);
         rlDrawRenderBatchActive();  // finish earlier drawing before changing settings

@@ -4,7 +4,7 @@
 #include <memory>  // std::make_unique
 
 #include "core/GameStateManager.h"
-#include "states/FlightState.h"
+#include "states/LaunchState.h"
 #include "util/Random.h"
 
 namespace
@@ -55,7 +55,7 @@ void TitleState::Update(float deltaSeconds)
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))
     {
-        Manager().ChangeState(std::make_unique<FlightState>(Context()));
+        Manager().ChangeState(std::make_unique<LaunchState>(Context()));
     }
     else if (IsKeyPressed(KEY_ESCAPE))
     {

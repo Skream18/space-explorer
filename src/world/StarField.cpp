@@ -39,7 +39,7 @@ StarField::StarField(int starCount)
     }
 }
 
-void StarField::Draw(const Camera3D& camera) const
+void StarField::Draw(const Camera3D& camera, float brightness) const
 {
     // To make each star a small square that always faces us (a "billboard"),
     // we need the camera's right and up directions.
@@ -51,6 +51,9 @@ void StarField::Draw(const Camera3D& camera) const
     // so we scale by the distance. 0.0011 ~ one pixel at 60 degrees FOV, 720p.
     const float pixel = kDistance * 0.0011f;
 
+    // raylib collects drawing into batches; finish earlier drawing first so the
+    // depth setting below applies to the stars only.
+    rlDrawRenderBatchActive();
     rlDisableDepthMask();  // stars never block anything drawn after them
     rlBegin(RL_QUADS);
     for (const Star& star : m_stars)
@@ -59,7 +62,8 @@ void StarField::Draw(const Camera3D& camera) const
         const Vector3 r = Vector3Scale(right, star.size * pixel * 0.5f);
         const Vector3 u = Vector3Scale(up, star.size * pixel * 0.5f);
 
-        rlColor4ub(star.color.r, star.color.g, star.color.b, star.color.a);
+        rlColor4ub(star.color.r, star.color.g, star.color.b,
+                   static_cast<unsigned char>(static_cast<float>(star.color.a) * brightness));
         // Four corners, counter-clockwise as seen from the camera.
         rlVertex3f(centre.x - r.x + u.x, centre.y - r.y + u.y, centre.z - r.z + u.z);
         rlVertex3f(centre.x - r.x - u.x, centre.y - r.y - u.y, centre.z - r.z - u.z);
@@ -67,5 +71,6 @@ void StarField::Draw(const Camera3D& camera) const
         rlVertex3f(centre.x + r.x + u.x, centre.y + r.y + u.y, centre.z + r.z + u.z);
     }
     rlEnd();
+    rlDrawRenderBatchActive();  // draw the stars now, while depth writing is off
     rlEnableDepthMask();
 }
