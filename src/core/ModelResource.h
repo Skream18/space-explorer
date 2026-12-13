@@ -35,6 +35,9 @@ public:
     // Makes every part of the model draw with the given shader (lighting).
     void SetShader(const Shader& shader);
 
+    // Puts an image on the model. The texture stays owned by the caller.
+    void SetTexture(const Texture2D& texture);
+
 private:
     Model m_model{};
     bool  m_valid = false;

@@ -15,8 +15,10 @@
 #include "objects/HitResult.h"
 #include "objects/Shuttle.h"
 #include "systems/ScoreManager.h"
+#include "objects/Sun.h"
 #include "ui/HUD.h"
 #include "world/ObstacleField.h"
+#include "world/PlanetField.h"
 #include "world/SpaceDust.h"
 #include "world/StarField.h"
 
@@ -44,6 +46,9 @@ private:
     ChaseCamera    m_camera;
     StarField      m_stars;
     SpaceDust      m_dust;
+    // mutable: Draw() is const, but drawing re-sorts the planets by distance.
+    mutable PlanetField m_planetField;
+    mutable Sun         m_skySun;
     ObstacleField  m_field;
     ParticleSystem m_particles;
     HUD            m_hud;

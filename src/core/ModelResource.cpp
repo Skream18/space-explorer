@@ -24,6 +24,14 @@ void ModelResource::SetShader(const Shader& shader)
     }
 }
 
+void ModelResource::SetTexture(const Texture2D& texture)
+{
+    for (int i = 0; i < m_model.materialCount; ++i)
+    {
+        m_model.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture = texture;
+    }
+}
+
 ModelResource::~ModelResource()
 {
     if (m_valid)

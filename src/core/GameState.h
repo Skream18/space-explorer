@@ -52,6 +52,7 @@ protected:
     GameContext&      Context() const { return m_context; }
     GameStateManager& Manager() const { return m_context.states; }
     AssetManager&     Assets() const { return m_context.assets; }
+    PlanetLibrary&    Planets() const { return m_context.planets; }
 
 private:
     GameContext& m_context;

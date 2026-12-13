@@ -38,6 +38,8 @@ FlightState::FlightState(GameContext& context)
     : GameState(context)
     , m_shuttle(Assets().GetModel("assets/models/shuttle.glb"))  // nullptr -> fallback
     , m_camera(m_shuttle)
+    , m_planetField(Planets())
+    , m_skySun(Planets())
     , m_field(Assets())
 {
 }
@@ -77,6 +79,8 @@ void FlightState::Update(float deltaSeconds)
     m_field.Update(deltaSeconds, m_shuttle.ForwardSpeed(), m_shuttle.Position());
     m_particles.Update(deltaSeconds, m_shuttle.ForwardSpeed());
     m_hud.Update(deltaSeconds);
+    m_planetField.Update(deltaSeconds, m_shuttle.ForwardSpeed());
+    m_skySun.Update(deltaSeconds);
 
     if (!m_over)
     {
@@ -202,6 +206,9 @@ void FlightState::Draw() const
 
     BeginMode3D(m_camera.View());
     m_stars.Draw(m_camera.View());  // background first
+    m_skySun.SetCamera(m_camera.View());
+    m_skySun.Draw();
+    m_planetField.Draw(m_camera.View());
     m_dust.Draw();
     m_field.Draw();
     m_shuttle.Draw();

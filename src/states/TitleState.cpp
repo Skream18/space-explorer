@@ -4,7 +4,6 @@
 #include <memory>  // std::make_unique
 
 #include "core/GameStateManager.h"
-#include "rlgl.h"  // low-level raylib drawing: lets us rotate what we draw next
 #include "states/FlightState.h"
 #include "util/Random.h"
 
@@ -13,11 +12,11 @@ namespace
 // The game's colour scheme: thin white and light-blue lines on black.
 const Color kTextWhite  = {235, 240, 245, 255};
 const Color kLightBlue  = {150, 190, 225, 255};
-const Color kPlanetBody = {14, 28, 52, 255};
 }  // namespace
 
 TitleState::TitleState(GameContext& context)
     : GameState(context)  // the base class must be built first
+    , m_earth(Planets(), PlanetKind::Earth, 3.0f)
 {
     // Scatter stars randomly. reserve() allocates memory once, up front.
     Random random;
@@ -38,12 +37,15 @@ TitleState::TitleState(GameContext& context)
     m_camera.up         = {0.0f, 1.0f, 0.0f};
     m_camera.fovy       = 45.0f;  // field of view, in degrees
     m_camera.projection = CAMERA_PERSPECTIVE;
+
+    m_earth.SetPosition({3.4f, -1.6f, 0.0f});  // lower right
+    m_earth.SetViewPosition(m_camera.position);
 }
 
 void TitleState::Update(float deltaSeconds)
 {
     m_time += deltaSeconds;
-    m_planetAngle += kPlanetSpinDegreesPerSecond * deltaSeconds;
+    m_earth.Update(deltaSeconds * 3.0f);  // turn a bit faster than in flight
 
     // Ignore keys while the screen is fading, so one press cannot count twice.
     if (Manager().IsTransitioning())
@@ -86,19 +88,7 @@ void TitleState::DrawStars() const
 void TitleState::DrawPlanet() const
 {
     BeginMode3D(m_camera);
-
-    // rlPushMatrix / rlPopMatrix save and restore the drawing position, so the
-    // rotation below only affects the planet and nothing drawn afterwards.
-    rlPushMatrix();
-    rlTranslatef(3.4f, -1.6f, 0.0f);         // move to the lower right
-    rlRotatef(23.5f, 0.0f, 0.0f, 1.0f);      // tilt the axis like Earth's
-    rlRotatef(m_planetAngle, 0.0f, 1.0f, 0.0f);  // spin around that axis
-
-    const Vector3 centre = {0.0f, 0.0f, 0.0f};
-    DrawSphereEx(centre, 3.0f, 48, 48, kPlanetBody);
-    DrawSphereWires(centre, 3.02f, 18, 36, Fade(kLightBlue, 0.30f));
-
-    rlPopMatrix();
+    m_earth.Draw();
     EndMode3D();
 }
 

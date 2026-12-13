@@ -11,6 +11,7 @@
 #include "core/GameContext.h"
 #include "core/GameStateManager.h"
 #include "core/Window.h"
+#include "world/PlanetLibrary.h"
 
 class Game
 {
@@ -27,6 +28,7 @@ private:
     // then the assets, then the screens that use them.
     Window           m_window;
     AssetManager     m_assets;   // destroyed after the screens that use its models
+    PlanetLibrary    m_planets;
     GameStateManager m_states;
     GameContext      m_context;  // references to m_states and m_assets
 

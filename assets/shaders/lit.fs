@@ -11,7 +11,7 @@ out vec4 finalColor;
 
 void main()
 {
-    vec3 sunDirection = normalize(vec3(0.5, 0.7, 0.55));  // towards the sun
+    vec3 sunDirection = normalize(vec3(0.74, 0.50, 0.45));  // same as util/Lighting.h
     float diffuse = max(dot(normalize(fragNormal), sunDirection), 0.0);
     float light = 0.38 + 0.75 * diffuse;                  // ambient + direct
 

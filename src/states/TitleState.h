@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/GameState.h"
+#include "objects/Planet.h"
 #include "raylib.h"
 
 class TitleState : public GameState
@@ -39,9 +40,8 @@ private:
 
     std::vector<Star> m_stars;
     Camera3D m_camera{};          // the 3D camera looking at the planet
-    float    m_planetAngle = 0.0f;  // current spin, in degrees
+    Planet   m_earth;
     float    m_time = 0.0f;         // seconds since this screen appeared
 
     static constexpr int   kStarCount = 400;
-    static constexpr float kPlanetSpinDegreesPerSecond = 6.0f;
 };

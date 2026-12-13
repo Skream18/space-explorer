@@ -4,9 +4,8 @@ A 3D space shuttle game written in **C++17** with the **raylib** library (no gam
 Launch the shuttle from Earth, then fly through space: shoot the asteroids, but protect the
 satellites, CubeSats and astronauts drifting in your path.
 
-> **Status: milestone 3 of 7.** The game is playable: dodge and shoot asteroids, protect
-> satellites, CubeSats and astronauts, with hull damage, scoring and a game-over screen.
-> Planets, particle effects, the launch cinematic and sound are still to come.
+> **Status: milestone 4 of 7.** Playable, with planets, the Sun and Earth's clouds and
+> atmosphere. Particle effects, the launch cinematic and sound are still to come.
 
 ## How to play
 
@@ -72,16 +71,17 @@ CMakeLists.txt         build script (downloads raylib automatically)
 assets/                models, textures, sounds, shaders (copied next to the .exe)
 src/main.cpp           program entry point: creates a Game and runs it
 src/core/              Game, Window, GameState, GameStateManager, GameContext,
-                       AssetManager, ModelResource
+                       AssetManager, ModelResource, TextureResource
 src/states/            one class per screen: TitleState, FlightState, GameOverState
 src/objects/           GameObject (base), Shuttle, Obstacle, Asteroid, ProtectedObject,
-                       Satellite, CubeSat, Astronaut, LaserBolt, HitResult
+                       Satellite, CubeSat, Astronaut, LaserBolt, HitResult, Planet, Sun
 src/weapons/           LaserCannon
 src/fx/                ParticleSystem
 src/ui/                HUD
 src/systems/           ScoreManager
 src/camera/            CameraController (interface), ChaseCamera
-src/world/             ObstacleField, RockMeshFactory, StarField, SpaceDust
+src/world/             ObstacleField, RockMeshFactory, StarField, SpaceDust, PlanetField,
+                       PlanetLibrary, PlanetTextureFactory, PlanetMeshFactory
 src/util/              small helpers: Random, MathUtils, ObjectPool<T>
 ```
 
@@ -122,6 +122,12 @@ This section grows with each milestone.
 | `models/cubesat1.glb`, `cubesat2.glb` | CubeSats | Small cube |
 | `models/astronaut.glb` | Astronaut | Simple figure |
 | `shaders/lit.vs`, `lit.fs` | Sunlight on models | Models are drawn unlit |
+| `shaders/planet.vs`, `planet.fs`, `clouds.fs`, `atmosphere.fs` | Planet lighting, clouds, halo | Plain drawing, no halo |
+| `textures/earth_day.jpg`, `earth_clouds.png`, `mars.jpg`, `jupiter.jpg`, `saturn.jpg`, `saturn_ring.png`, `moon.jpg`, `sun.jpg` | Planet surfaces (optional, none included) | Painted in code with noise |
+
+To use real planet images, put files with those names in `assets/textures/` and rebuild. They
+should be "equirectangular" maps (twice as wide as tall). Solar System Scope offers such maps;
+check the licence and credit it here.
 
 The game never crashes on a missing asset; it prints a `WARNING: ASSETS: ...` line and uses the
 fallback.
