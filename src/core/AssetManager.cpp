@@ -5,6 +5,10 @@
 
 AssetManager::AssetManager()
 {
+    Image dot = GenImageGradientRadial(64, 64, 0.0f, {255, 255, 255, 255}, {255, 255, 255, 0});
+    m_softDot = std::make_unique<TextureResource>(dot);
+    UnloadImage(dot);
+
     const char* vertex = "assets/shaders/lit.vs";
     const char* fragment = "assets/shaders/lit.fs";
     if (FileExists(vertex) && FileExists(fragment))

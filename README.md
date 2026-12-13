@@ -4,8 +4,8 @@ A 3D space shuttle game written in **C++17** with the **raylib** library (no gam
 Launch the shuttle from Earth, then fly through space: shoot the asteroids, but protect the
 satellites, CubeSats and astronauts drifting in your path.
 
-> **Status: milestone 4 of 7.** Playable, with planets, the Sun and Earth's clouds and
-> atmosphere. Particle effects, the launch cinematic and sound are still to come.
+> **Status: milestone 5 of 7.** Playable, with planets and particle effects. The launch
+> cinematic and sound are still to come.
 
 ## How to play
 
@@ -76,7 +76,7 @@ src/states/            one class per screen: TitleState, FlightState, GameOverSt
 src/objects/           GameObject (base), Shuttle, Obstacle, Asteroid, ProtectedObject,
                        Satellite, CubeSat, Astronaut, LaserBolt, HitResult, Planet, Sun
 src/weapons/           LaserCannon
-src/fx/                ParticleSystem
+src/fx/                ParticleSystem, ParticleEmitter, Effects
 src/ui/                HUD
 src/systems/           ScoreManager
 src/camera/            CameraController (interface), ChaseCamera
@@ -109,6 +109,7 @@ This section grows with each milestone.
 | **Templates** | One class that works for many types | `ObjectPool<T>` holds obstacles and laser bolts |
 | **Object pooling** | Reuse objects instead of creating them | `ObstacleField`, `LaserCannon`, `ParticleSystem` |
 | **Operator overloading** | Custom meaning for an operator | `HitResult::operator+=` |
+| **Reuse through composition** | One class used in several places | `ParticleSystem` + `ParticleEmitter` make the engine flames (`Shuttle`), smoke and explosions (`FlightState`) |
 | **STL containers** | Standard library collections | `std::vector` (stars, dust), `std::unordered_map` (asset cache) |
 | **Design pattern: State** | Each screen is an object; the manager switches between them | `src/core/` + `src/states/` |
 

@@ -1,34 +1,58 @@
 #pragma once
 // =============================================================================
-//  ParticleSystem - short-lived sparks for hits and explosions.
+//  ParticleSystem - many small, short-lived soft dots that together look like
+//  fire, smoke and sparks.
 //
-//  A fixed array of particles is reused forever (no memory allocation while
-//  playing). Milestone 5 adds engine exhaust and richer explosions.
+//  All particles live in one array that is allocated once and reused forever
+//  (object pooling): nothing is created or destroyed while the game is running.
 // =============================================================================
 
-#include <array>
 #include <cstddef>
+#include <vector>
 
 #include "raylib.h"
 #include "util/Random.h"
 
+// How one kind of particle looks and behaves over its life.
+struct ParticleStyle
+{
+    Color startColor{255, 255, 255, 255};
+    Color endColor{255, 255, 255, 0};  // colours blend from start to end
+    float startSize = 0.5f;
+    float endSize = 0.1f;
+    float minLife = 0.3f;  // seconds
+    float maxLife = 0.6f;
+    float spread = 0.0f;   // random speed added in every direction
+    bool  glow = true;     // true: adds light (fire). false: covers (smoke)
+};
+
 class ParticleSystem
 {
 public:
-    void Burst(Vector3 position, Color color, int count, float speed);
-    void Update(float deltaSeconds, float worldSpeed);
+    // 'dot' is a soft round texture; 'capacity' is the most particles alive at once.
+    ParticleSystem(const Texture2D& dot, std::size_t capacity);
+
+    void Emit(Vector3 position, Vector3 velocity, const ParticleStyle& style);
+    void Update(float deltaSeconds, Vector3 drift);
+
+    // 'transform' moves all particles, e.g. exhaust that sticks to the shuttle.
     void Draw() const;
+    void Draw(const Matrix& transform) const;
 
 private:
     struct Particle
     {
         Vector3 position{};
         Vector3 velocity{};
-        Color   color{};
-        float   life = 0.0f;  // seconds left; 0 = free to reuse
+        ParticleStyle style{};
+        float age = 0.0f;
+        float life = 0.0f;  // 0 = free to reuse
     };
 
-    std::array<Particle, 600> m_particles{};
-    std::size_t m_next = 0;  // oldest slot gets overwritten first
+    void DrawPass(const Matrix& transform, bool glow) const;
+
+    const Texture2D& m_dot;
+    std::vector<Particle> m_particles;
+    std::size_t m_next = 0;  // the oldest slot is overwritten first
     Random m_random;
 };

@@ -17,6 +17,7 @@
 #include <unordered_map>
 
 #include "core/ModelResource.h"
+#include "core/TextureResource.h"
 
 class AssetManager
 {
@@ -33,9 +34,13 @@ public:
     // Applies the game's lighting shader to a model built in code.
     void ApplyLighting(ModelResource& model) const;
 
+    // A soft round dot, made in code, used by every particle effect.
+    const Texture2D& SoftDot() const { return m_softDot->Get(); }
+
 private:
     Shader m_lighting{};
     bool   m_hasLighting = false;
+    std::unique_ptr<TextureResource> m_softDot;
 
     // Key = file path. A null entry remembers "we tried and it failed", so a
     // missing file is reported only once instead of every frame.

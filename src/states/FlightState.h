@@ -11,6 +11,7 @@
 
 #include "camera/ChaseCamera.h"
 #include "core/GameState.h"
+#include "fx/ParticleEmitter.h"
 #include "fx/ParticleSystem.h"
 #include "objects/HitResult.h"
 #include "objects/Shuttle.h"
@@ -51,6 +52,7 @@ private:
     mutable Sun         m_skySun;
     ObstacleField  m_field;
     ParticleSystem m_particles;
+    ParticleEmitter m_damageSmoke;  // pours out when the hull is badly damaged
     HUD            m_hud;
     ScoreManager   m_score;
 

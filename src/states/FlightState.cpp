@@ -4,6 +4,7 @@
 
 #include "core/AssetManager.h"
 #include "core/GameStateManager.h"
+#include "fx/Effects.h"
 #include "objects/ProtectedObject.h"
 #include "raylib.h"
 #include "raymath.h"
@@ -36,11 +37,13 @@ float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
 
 FlightState::FlightState(GameContext& context)
     : GameState(context)
-    , m_shuttle(Assets().GetModel("assets/models/shuttle.glb"))  // nullptr -> fallback
+    , m_shuttle(Assets().GetModel("assets/models/shuttle.glb"), Assets().SoftDot())  // nullptr -> fallback
     , m_camera(m_shuttle)
     , m_planetField(Planets())
     , m_skySun(Planets())
     , m_field(Assets())
+    , m_particles(Assets().SoftDot(), 1500)
+    , m_damageSmoke({0.0f, 0.0f, 0.0f}, 30.0f)
 {
 }
 
@@ -77,7 +80,14 @@ void FlightState::Update(float deltaSeconds)
     m_camera.Update(deltaSeconds);
     m_dust.Update(deltaSeconds, m_shuttle.ForwardSpeed());
     m_field.Update(deltaSeconds, m_shuttle.ForwardSpeed(), m_shuttle.Position());
-    m_particles.Update(deltaSeconds, m_shuttle.ForwardSpeed());
+    m_particles.Update(deltaSeconds, {0.0f, 0.0f, m_shuttle.ForwardSpeed() * 0.25f});
+    if (!m_shuttle.IsDestroyed() && m_shuttle.Health() < 35.0f)
+    {
+        const ParticleStyle smoke = {{120, 115, 110, 120}, {60, 60, 60, 0}, 0.4f, 1.3f, 0.25f, 0.5f, 1.0f, false};
+        const Vector3 ship = m_shuttle.Position();
+        m_damageSmoke.SetPosition({ship.x, ship.y + 0.3f, ship.z + 2.5f});
+        m_damageSmoke.Update(deltaSeconds, m_particles, {0.0f, 1.5f, -8.0f}, smoke);
+    }
     m_hud.Update(deltaSeconds);
     m_planetField.Update(deltaSeconds, m_shuttle.ForwardSpeed());
     m_skySun.Update(deltaSeconds);
@@ -115,8 +125,8 @@ void FlightState::CheckLaserHits()
             bolt.SetActive(false);
             const HitResult result = obstacle.OnShot();
             const bool destroyed = !obstacle.IsActive();
-            m_particles.Burst(destroyed ? obstacle.Position() : bolt.Position(), obstacle.DebrisColor(),
-                              destroyed ? 40 : 8, destroyed ? 18.0f : 8.0f);
+            if (destroyed) Effects::Break(m_particles, obstacle.Position(), obstacle.DebrisColor(), obstacle.Radius());
+            else Effects::Sparks(m_particles, bolt.Position());
             Apply(result, obstacle);
         });
     });
@@ -133,7 +143,7 @@ void FlightState::CheckShuttleHits()
         {
             if (m_shuttle.IsInvulnerable()) return;
             const HitResult result = obstacle.OnCollision();
-            m_particles.Burst(obstacle.Position(), obstacle.DebrisColor(), 50, 20.0f);
+            Effects::Break(m_particles, obstacle.Position(), obstacle.DebrisColor(), obstacle.Radius());
             Apply(result, obstacle);
         }
         else if (obstacle.ConsumePassed(ship.z) && !obstacle.IsProtected())
@@ -178,8 +188,7 @@ void FlightState::CheckGameOver(float deltaSeconds)
         m_endTimer = 1.8f;  // let the player see what happened
         if (m_shuttle.IsDestroyed())
         {
-            m_particles.Burst(m_shuttle.Position(), Color{255, 160, 60, 255}, 250, 25.0f);
-            m_particles.Burst(m_shuttle.Position(), Color{235, 235, 230, 255}, 120, 14.0f);
+            Effects::Explosion(m_particles, m_shuttle.Position());
             m_camera.AddShake(1.5f);
         }
         return;

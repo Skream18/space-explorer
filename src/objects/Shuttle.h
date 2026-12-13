@@ -21,6 +21,8 @@
 //  cinematic later).
 // =============================================================================
 
+#include "fx/ParticleEmitter.h"
+#include "fx/ParticleSystem.h"
 #include "objects/GameObject.h"
 #include "weapons/LaserCannon.h"
 #include "raylib.h"
@@ -40,7 +42,8 @@ class Shuttle : public GameObject
 {
 public:
     // 'model' may be nullptr: then the procedural fallback shuttle is drawn.
-    explicit Shuttle(const ModelResource* model);
+    // 'softDot' is the texture for the engine exhaust particles.
+    Shuttle(const ModelResource* model, const Texture2D& softDot);
 
     void SetControls(const ShuttleControls& controls) { m_controls = controls; }
 
@@ -74,10 +77,14 @@ private:
 
     void UpdateSteering(float deltaSeconds);
     void UpdateBoost(float deltaSeconds);
+    void UpdateExhaust(float deltaSeconds);
 
     void DrawModel() const;
     void DrawProceduralShuttle() const;
     void DrawEngines() const;  // engine bells and flames
+
+    ParticleSystem  m_exhaust;       // in the shuttle's own space
+    ParticleEmitter m_engines[3];
 
     const ModelResource* m_model = nullptr;  // non-owning: AssetManager owns it
     Matrix m_modelFix{};  // turns and scales the NASA model to face -Z, kLength long
@@ -93,5 +100,4 @@ private:
     float m_boost        = 1.0f;
     bool  m_boosting     = false;
     float m_health       = kMaxHealth;
-    float m_time         = 0.0f;  // used to make the flames flicker
 };
