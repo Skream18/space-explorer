@@ -16,8 +16,8 @@ const Color kLightBlue  = {150, 190, 225, 255};
 const Color kPlanetBody = {14, 28, 52, 255};
 }  // namespace
 
-TitleState::TitleState(GameStateManager& manager)
-    : GameState(manager)  // the base class must be built first
+TitleState::TitleState(GameContext& context)
+    : GameState(context)  // the base class must be built first
 {
     // Scatter stars randomly. reserve() allocates memory once, up front.
     Random random;
@@ -53,7 +53,7 @@ void TitleState::Update(float deltaSeconds)
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER))
     {
-        Manager().ChangeState(std::make_unique<FlightState>(Manager()));
+        Manager().ChangeState(std::make_unique<FlightState>(Context()));
     }
     else if (IsKeyPressed(KEY_ESCAPE))
     {

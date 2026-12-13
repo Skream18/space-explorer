@@ -16,7 +16,7 @@
 class TitleState : public GameState
 {
 public:
-    explicit TitleState(GameStateManager& manager);
+    explicit TitleState(GameContext& context);
 
     void Update(float deltaSeconds) override;
     void Draw() const override;

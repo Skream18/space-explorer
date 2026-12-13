@@ -16,16 +16,14 @@
 //  This arrangement is known as the "State pattern".
 // =============================================================================
 
-// Forward declaration: we only need to know that this class exists here,
-// not its full contents. This keeps headers light and avoids include loops.
-class GameStateManager;
+#include "core/GameContext.h"
 
 class GameState
 {
 public:
-    // Every screen gets a reference to the manager so it can ask to switch
-    // to another screen (for example Title -> Flight when ENTER is pressed).
-    explicit GameState(GameStateManager& manager) : m_manager(manager) {}
+    // Every screen gets the shared context: the state manager (to switch to
+    // another screen, e.g. Title -> Flight on ENTER) and the asset manager.
+    explicit GameState(GameContext& context) : m_context(context) {}
 
     // A virtual destructor is required in a base class: it makes sure that
     // deleting a screen through a GameState pointer also runs the derived
@@ -51,8 +49,10 @@ public:
 
 protected:
     // 'protected' = usable by derived classes (the screens), hidden from others.
-    GameStateManager& Manager() const { return m_manager; }
+    GameContext&      Context() const { return m_context; }
+    GameStateManager& Manager() const { return m_context.states; }
+    AssetManager&     Assets() const { return m_context.assets; }
 
 private:
-    GameStateManager& m_manager;
+    GameContext& m_context;
 };

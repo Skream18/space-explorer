@@ -4,6 +4,7 @@
 #include <memory>     // std::make_unique
 
 #include "raylib.h"
+#include "rlgl.h"
 #include "states/TitleState.h"
 
 namespace
@@ -15,12 +16,17 @@ constexpr int kStartHeight = 720;
 // The member initialiser list (after the ':') builds the window first.
 Game::Game()
     : m_window(kStartWidth, kStartHeight, "SPACE EXPLORE")
+    , m_context{m_states, m_assets}
 {
     // Make all file paths relative to the folder that holds the .exe, so
     // "assets/..." is found no matter where the game was started from.
     ChangeDirectory(GetApplicationDirectory());
 
-    m_states.ChangeState(std::make_unique<TitleState>(m_states));
+    // The camera only draws things between these two distances. raylib's
+    // default far limit (1000) would cut off the stars and distant planets.
+    rlSetClipPlanes(0.1, 5000.0);
+
+    m_states.ChangeState(std::make_unique<TitleState>(m_context));
 }
 
 void Game::Run()
